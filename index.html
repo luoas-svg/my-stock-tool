@@ -1,0 +1,2559 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>智选股 - CAN SLIM 量化系统</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; background: #0f1115; color: #e5e7eb; margin: 0; }
+  .sidebar { width: 240px; background: #14171d; border-right: 1px solid #1f232b; height: 100vh; position: fixed; left: 0; top: 0; z-index: 50; overflow-y: auto; }
+  .sidebar::-webkit-scrollbar { width: 4px; }
+  .sidebar::-webkit-scrollbar-thumb { background: #2d3340; border-radius: 2px; }
+  .main { margin-left: 240px; min-height: 100vh; }
+  .nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 20px; cursor: pointer; color: #9ca3af; font-size: 14px; transition: all 0.15s; border-left: 3px solid transparent; }
+  .nav-item:hover { background: #1a1e26; color: #e5e7eb; }
+  .nav-item.active { background: #1a1e26; color: #fff; border-left-color: #3b82f6; }
+  .nav-item i { font-size: 18px; width: 20px; text-align: center; }
+  .nav-group-title { padding: 16px 20px 8px; font-size: 11px; color: #4b5563; letter-spacing: 0.5px; text-transform: uppercase; }
+  .page { display: none; padding: 24px; }
+  .page.active { display: block; }
+  .card { background: #161a21; border: 1px solid #1f232b; border-radius: 10px; padding: 20px; }
+  .stat-card { background: linear-gradient(135deg, #1a1f2c 0%, #161a21 100%); border: 1px solid #252a35; border-radius: 12px; padding: 20px; }
+  .stat-value { font-size: 28px; font-weight: 700; color: #fff; margin: 8px 0 4px; }
+  .stat-label { font-size: 13px; color: #6b7280; }
+  .stat-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 500; }
+  .tag-red { background: rgba(239,68,68,0.15); color: #f87171; }
+  .tag-green { background: rgba(34,197,94,0.15); color: #4ade80; }
+  .tag-yellow { background: rgba(234,179,8,0.15); color: #facc15; }
+  .tag-blue { background: rgba(59,130,246,0.15); color: #60a5fa; }
+  .tag-gray { background: rgba(107,114,128,0.2); color: #9ca3af; }
+  .tag-purple { background: rgba(139,92,246,0.15); color: #a78bfa; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; padding: 12px 14px; font-size: 12px; color: #6b7280; font-weight: 500; border-bottom: 1px solid #1f232b; background: #13161c; }
+  td { padding: 12px 14px; font-size: 13px; border-bottom: 1px solid #1a1e26; color: #d1d5db; }
+  tr:hover td { background: #181c24; }
+  .btn { padding: 7px 16px; border-radius: 6px; font-size: 13px; cursor: pointer; border: none; transition: all 0.15s; display: inline-flex; align-items: center; gap: 6px; }
+  .btn-primary { background: #3b82f6; color: #fff; }
+  .btn-primary:hover { background: #2563eb; }
+  .btn-secondary { background: #1f2937; color: #d1d5db; border: 1px solid #374151; }
+  .btn-secondary:hover { background: #374151; }
+  .btn-sm { padding: 4px 10px; font-size: 12px; }
+  .search-box { background: #1a1e26; border: 1px solid #252a35; border-radius: 8px; padding: 8px 14px; display: flex; align-items: center; gap: 8px; color: #9ca3af; }
+  .search-box input { background: transparent; border: none; outline: none; color: #e5e7eb; font-size: 13px; width: 100%; }
+  .search-box input::placeholder { color: #6b7280; }
+  .progress-bar { height: 4px; background: #1f232b; border-radius: 2px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, #3b82f6, #8b5cf6); border-radius: 2px; }
+  .indicator-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #1a1e26; }
+  .indicator-item:last-child { border-bottom: none; }
+  .indicator-name { font-size: 13px; color: #9ca3af; }
+  .indicator-value { font-size: 13px; font-weight: 600; color: #e5e7eb; }
+  .switch { position: relative; width: 36px; height: 20px; background: #374151; border-radius: 10px; cursor: pointer; transition: background 0.2s; }
+  .switch.on { background: #3b82f6; }
+  .switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; background: #fff; border-radius: 50%; transition: left 0.2s; }
+  .switch.on::after { left: 18px; }
+  .alert-item { padding: 12px; border-radius: 8px; background: #181c24; border-left: 3px solid #ef4444; margin-bottom: 8px; }
+  .alert-item.warning { border-left-color: #eab308; }
+  .alert-item.info { border-left-color: #3b82f6; }
+  .mini-chart { display: flex; align-items: flex-end; gap: 2px; height: 32px; }
+  .mini-bar { width: 3px; background: linear-gradient(to top, #3b82f6, #60a5fa); border-radius: 1px; }
+  .section-title { font-size: 16px; font-weight: 600; color: #f3f4f6; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+  .section-subtitle { font-size: 13px; color: #6b7280; margin: -8px 0 16px 28px; }
+  .breadcrumb { font-size: 12px; color: #6b7280; margin-bottom: 16px; }
+  .tab-bar { display: flex; gap: 4px; border-bottom: 1px solid #1f232b; margin-bottom: 20px; overflow-x: auto; }
+  .tab { padding: 10px 18px; cursor: switch; font-size: 13px; color: #9ca3af; border-bottom: 2px solid transparent; white-space: nowrap; cursor: pointer; }
+  .tab.active { color: #fff; border-bottom-color: #3b82f6; }
+  .tab:hover { color: #e5e7eb; }
+  .metric-ring { position: relative; width: 80px; height: 80px; }
+  .metric-ring svg { transform: rotate(-90deg); }
+  .metric-ring-bg { fill: none; stroke: #1f232b; stroke-width: 8; }
+  .metric-ring-fill { fill: none; stroke: #3b82f6; stroke-width: 8; stroke-linecap: round; }
+  .metric-ring-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .grid-dashboard { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .grid-two { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+  .grid-three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+  .scrollbar::-webkit-scrollbar-track { background: #14171d; }
+  .scrollbar::-webkit-scrollbar-thumb { background: #2d3340; border-radius: 3px; }
+  .animate-pulse-slow { animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
+  .badge-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .log-line { font-family: 'SF Mono', Consolas, monospace; font-size: 12px; color: #6b7280; padding: 4px 0; }
+  .log-line.success { color: #4ade80; }
+  .log-line.warn { color: #facc15; }
+  .log-line.info { color: #60a5fa; }
+
+  /* 配置面板 */
+  .config-group { margin-bottom: 24px; }
+  .config-group-title { font-size: 14px; font-weight: 600; color: #e5e7eb; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  .config-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #1a1e26; }
+  .config-row:last-child { border-bottom: none; }
+  .config-label { font-size: 13px; color: #9ca3af; }
+  .config-label small { display: block; font-size: 11px; color: #6b7280; margin-top: 2px; }
+  .config-value { font-size: 13px; color: #e5e7eb; font-weight: 500; }
+  .config-input { background: #1a1e26; border: 1px solid #252a35; border-radius: 6px; padding: 6px 10px; color: #e5e7eb; font-size: 13px; width: 100px; text-align: right; outline: none; }
+  .config-input:focus { border-color: #3b82f6; }
+  .config-select { background: #1a1e26; border: 1px solid #252a35; border-radius: 6px; padding: 6px 10px; color: #e5e7eb; font-size: 13px; outline: none; min-width: 100px; }
+
+  /* 评分条 */
+  .score-bar { display: flex; align-items: center; gap: 10px; }
+  .score-track { flex: 1; height: 6px; background: #1f232b; border-radius: 3px; overflow: hidden; max-width: 120px; }
+  .score-fill { height: 100%; border-radius: 3px; }
+
+  /* 流程节点 */
+  .flow-node { padding: 14px 16px; background: #1a1e26; border-radius: 8px; border: 1px solid #252a35; display: flex; align-items: center; gap: 12px; }
+  .flow-node.active { border-color: #3b82f6; background: rgba(59,130,246,0.1); }
+  .flow-node-icon { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+  .flow-arrow { display: flex; justify-content: center; padding: 6px 0; color: #4b5563; }
+
+  /* 数据源卡片 */
+  .source-card { padding: 16px; background: #1a1e26; border-radius: 10px; border: 1px solid #252a35; }
+  .source-card h4 { font-size: 14px; color: #fff; margin: 0 0 8px; display: flex; align-items: center; gap: 8px; }
+  .source-card p { font-size: 12px; color: #6b7280; margin: 0 0 12px; line-height: 1.5; }
+
+  /* 资源池条目 */
+  .resource-item { padding: 12px; background: #1a1e26; border-radius: 8px; margin-bottom: 8px; display: flex; gap: 12px; align-items: flex-start; }
+  .resource-icon { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+
+  /* CAN SLIM 雷达 */
+  .canslim-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+  .canslim-item { text-align: center; padding: 12px 8px; background: #1a1e26; border-radius: 8px; }
+  .canslim-letter { font-size: 24px; font-weight: 700; margin-bottom: 4px; }
+  .canslim-label { font-size: 11px; color: #6b7280; }
+
+  /* 悬浮操作栏 */
+  .floating-bar { position: sticky; bottom: 0; background: #161a21; border: 1px solid #1f232b; border-radius: 10px; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; margin-top: 16px; }
+</style>
+</head>
+<body>
+
+<!-- ============ 侧边栏 ============ -->
+<div class="sidebar">
+  <div style="padding: 20px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #1f232b;">
+    <div style="width: 36px; height: 36px; background: linear-gradient(135deg, #3b82f6, #8b5cf6); border-radius: 9px; display: flex; align-items: center; justify-content: center;">
+      <i class="ri-line-chart-fill" style="color: #fff; font-size: 20px;"></i>
+    </div>
+    <div>
+      <div style="font-size: 15px; font-weight: 600; color: #fff;">智选股</div>
+      <div style="font-size: 11px; color: #6b7280;">CAN SLIM 量化系统</div>
+    </div>
+  </div>
+
+  <div class="nav-group-title">概览</div>
+  <div class="nav-item active" onclick="switchPage('workbench', this)">
+    <i class="ri-dashboard-line"></i><span>工作台</span>
+  </div>
+
+  <div class="nav-group-title">数据层</div>
+  <div class="nav-item" onclick="switchPage('datacenter', this)">
+    <i class="ri-database-2-line"></i><span>数据中心</span>
+  </div>
+  <div class="nav-item" onclick="switchPage('resource', this)">
+    <i class="ri-folder-chart-line"></i><span>资源池</span>
+  </div>
+
+  <div class="nav-group-title">选股层</div>
+  <div class="nav-item" onclick="switchPage('stockpool', this)">
+    <i class="ri-filter-line"></i><span>股票池</span>
+  </div>
+  <div class="nav-item" onclick="switchPage('strategy', this)">
+    <i class="ri-settings-3-line"></i><span>策略配置</span>
+    <span class="tag tag-blue" style="margin-left: auto;">CAN SLIM</span>
+  </div>
+  <div class="nav-item" onclick="switchPage('technical', this)">
+    <i class="ri-line-chart-line"></i><span>技术面配置</span>
+  </div>
+
+  <div class="nav-group-title">名单层</div>
+  <div class="nav-item" onclick="switchPage('whitelist', this)">
+    <i class="ri-star-line"></i><span>白名单</span>
+  </div>
+  <div class="nav-item" onclick="switchPage('blacklist', this)">
+    <i class="ri-prohibited-2-line"></i><span>负面清单</span>
+  </div>
+
+  <div class="nav-group-title">监控层</div>
+  <div class="nav-item" onclick="switchPage('monitor', this)">
+    <i class="ri-notification-3-line"></i><span>实盘监控</span>
+    <span class="tag tag-red" style="margin-left: auto;">3</span>
+  </div>
+  <div class="nav-item" onclick="switchPage('alert', this)">
+    <i class="ri-alarm-warning-line"></i><span>告警中心</span>
+  </div>
+
+  <div style="position: absolute; bottom: 16px; left: 0; right: 0; padding: 12px 20px; border-top: 1px solid #1f232b; background: #14171d;">
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <div style="width: 32px; height: 32px; background: #2d3340; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+        <i class="ri-user-line" style="color: #9ca3af;"></i>
+      </div>
+      <div style="flex: 1;">
+        <div style="font-size: 13px; color: #e5e7eb;">烟斗</div>
+        <div style="font-size: 11px; color: #6b7280;">Pro 会员</div>
+      </div>
+      <i class="ri-settings-3-line" style="color: #6b7280; cursor: pointer;"></i>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 主内容区 ============ -->
+<div class="main">
+
+<!-- ========== 页面1：工作台 ========== -->
+<div class="page active" id="page-workbench">
+  <div class="breadcrumb">首页 / 工作台</div>
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+    <div>
+      <h2 style="font-size: 22px; font-weight: 700; color: #fff; margin: 0;">控制面板</h2>
+      <p style="font-size: 13px; color: #6b7280; margin: 4px 0 0;">2026年8月12日 · 星期三 · 盘后 · 数据同步完成</p>
+    </div>
+    <div style="display: flex; gap: 10px;">
+      <button class="btn btn-secondary"><i class="ri-download-line"></i>导出数据</button>
+      <button class="btn btn-primary" onclick="switchPage('strategy', document.querySelectorAll('.nav-item')[4])"><i class="ri-play-fill"></i>运行选股</button>
+    </div>
+  </div>
+
+  <!-- 数据总览卡片 -->
+  <div class="grid-dashboard" style="margin-bottom: 20px;">
+    <div class="stat-card">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+        <div>
+          <div class="stat-label">股票池总数</div>
+          <div class="stat-value">5,287</div>
+          <div style="font-size: 12px; color: #4ade80;"><i class="ri-arrow-up-line"></i> 今日 +23 只</div>
+        </div>
+        <div class="stat-icon" style="background: rgba(59,130,246,0.15); color: #60a5fa;">
+          <i class="ri-database-2-line"></i>
+        </div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+        <div>
+          <div class="stat-label">白名单</div>
+          <div class="stat-value">15</div>
+          <div style="font-size: 12px; color: #4ade80;"><i class="ri-arrow-up-line"></i> 本周新增 3 只</div>
+        </div>
+        <div class="stat-icon" style="background: rgba(34,197,94,0.15); color: #4ade80;">
+          <i class="ri-star-fill"></i>
+        </div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+        <div>
+          <div class="stat-label">监控股票</div>
+          <div class="stat-value">32</div>
+          <div style="font-size: 12px; color: #f87171;"><i class="ri-alarm-warning-line"></i> 今日告警 3 条</div>
+        </div>
+        <div class="stat-icon" style="background: rgba(234,179,8,0.15); color: #facc15;">
+          <i class="ri-notification-3-line"></i>
+        </div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+        <div>
+          <div class="stat-label">运行策略</div>
+          <div class="stat-value">8</div>
+          <div style="font-size: 12px; color: #4ade80;"><i class="ri-checkbox-circle-line"></i> 5正常 · 2停用</div>
+        </div>
+        <div class="stat-icon" style="background: rgba(139,92,246,0.15); color: #a78bfa;">
+          <i class="ri-filter-3-line"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 系统流程图 -->
+  <div class="card" style="margin-bottom: 20px;">
+    <div class="section-title">
+      <i class="ri-flow-chart" style="color: #8b5cf6;"></i>
+      系统数据流
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; align-items: start;">
+      <div class="flow-node active">
+        <div class="flow-node-icon" style="background: rgba(59,130,246,0.15); color: #60a5fa;">
+          <i class="ri-database-2-line"></i>
+        </div>
+        <div>
+          <div style="font-size: 13px; font-weight: 600; color: #fff;">数据获取</div>
+          <div style="font-size: 11px; color: #6b7280; margin-top: 2px;">Tushare · akshare</div>
+        </div>
+      </div>
+      <div class="flow-arrow"><i class="ri-arrow-right-s-line"></i></div>
+      <div class="flow-node">
+        <div class="flow-node-icon" style="background: rgba(16,185,129,0.15); color: #34d399;">
+          <i class="ri-filter-line"></i>
+        </div>
+        <div>
+          <div style="font-size: 13px; font-weight: 600; color: #fff;">数据清洗</div>
+          <div style="font-size: 11px; color: #6b7280; margin-top: 2px;">补缺·校正·指标</div>
+        </div>
+      </div>
+      <div class="flow-arrow"><i class="ri-arrow-right-s-line"></i></div>
+      <div class="flow-node">
+        <div class="flow-node-icon" style="background: rgba(245,158,11,0.15); color: #fbbf24;">
+          <i class="ri-stock-line"></i>
+        </div>
+        <div>
+          <div style="font-size: 13px; font-weight: 600; color: #fff;">股票池生成</div>
+          <div style="font-size: 11px; color: #6b7280; margin-top: 2px;">筛选·过滤·排序</div>
+        </div>
+      </div>
+      <div class="flow-arrow"><i class="ri-arrow-right-s-line"></i></div>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; align-items: start; margin-top: 12px;">
+      <div class="flow-node">
+        <div class="flow-node-icon" style="background: rgba(139,92,246,0.15); color: #a78bfa;">
+          <i class="ri-settings-3-line"></i>
+        </div>
+        <div>
+          <div style="font-size: 13px; font-weight: 600; color: #fff;">策略配置</div>
+          <div style="font-size: 11px; color: #6b7280; margin-top: 2px;">买入·仓位·风控</div>
+        </div>
+      </div>
+      <div class="flow-arrow"><i class="ri-arrow-right-s-line"></i></div>
+      <div class="flow-node">
+        <div class="flow-node-icon" style="background: rgba(34,197,94,0.15); color: #4ade80;">
+          <i class="ri-star-fill"></i>
+        </div>
+        <div>
+          <div style="font-size: 13px; font-weight: 600; color: #fff;">白名单精选</div>
+          <div style="font-size: 11px; color: #6b7280; margin-top: 2px;">基本面·技术面</div>
+        </div>
+      </div>
+      <div class="flow-arrow"><i class="ri-arrow-right-s-line"></i></div>
+      <div class="flow-node">
+        <div class="flow-node-icon" style="background: rgba(239,68,68,0.15); color: #f87171;">
+          <i class="ri-notification-3-line"></i>
+        </div>
+        <div>
+          <div style="font-size: 13px; font-weight: 600; color: #fff;">实盘监控</div>
+          <div style="font-size: 11px; color: #6b7280; margin-top: 2px;">告警·交易接口</div>
+        </div>
+      </div>
+      <div class="flow-arrow"><i class="ri-arrow-right-s-line"></i></div>
+    </div>
+  </div>
+
+  <div class="grid-two">
+    <!-- 左侧：今日选股 + 运行记录 -->
+    <div>
+      <div class="card" style="margin-bottom: 16px;">
+        <div class="section-title">
+          <i class="ri-fire-line" style="color: #f59e0b;"></i>
+          今日选股结果 — CAN SLIM 强势股
+          <span class="tag tag-green" style="margin-left: auto;">命中 12 只</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>代码</th>
+              <th>名称</th>
+              <th>行业</th>
+              <th>现价</th>
+              <th>涨幅</th>
+              <th>综合评分</th>
+              <th>C</th><th>A</th><th>N</th><th>S</th><th>L</th><th>I</th><th>M</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="color: #60a5fa;">600519</td>
+              <td style="color: #fff; font-weight: 500;">贵州茅台</td>
+              <td>白酒</td>
+              <td>1,652.30</td>
+              <td style="color: #f87171;">+2.35%</td>
+              <td><span class="tag tag-green">92</span></td>
+              <td><span class="tag tag-green">✓</span></td>
+              <td><span class="tag tag-green">✓</span></td>
+              <td><span class="tag tag-green">✓</span></td>
+              <td><span class="tag tag-green">✓</span></td>
+              <td><span class="tag tag-green">✓</span></td>
+              <td><span class="tag tag-green">✓</span></td>
+              <td><span class="tag tag-yellow">△</span></td>
+              <td><button class="btn btn-sm btn-secondary"><i class="ri-star-line"></i></button></td>
+            </tr>
+            <tr>
+              <td style="color: #60a5fa;">688981</td>
+              <td style="color: #fff; font-weight: 500;">中芯国际</td>
+              <td>半导体</td>
+              <td>78.42</td>
+              <td style="color: #f87171;">+5.12%</td>
+              <td><span class="tag tag-green">85</span></td>
+              <td><span class="tag tag-green">✓</span></td>
+              <td><span class="tag tag-yellow">△</span></td>
+              <td><span class="tag tag-green">✓</span></td>
+              <td><span class="tag tag-green">✓</span></td>
+              <td><span class="tag tag-yellow">△</span></td>
+              <td><span class="tag tag-green">✓</span></td>
+              <td><span class="tag tag-green">✓</span></td>
+              <td><button class="btn btn-sm btn-secondary"><i class="ri-star-line"></i></button></td>
+            </tr>
+            <tr>
+              <td style="color: #60a5fa;">300750</td>
+              <td style="color: #fff; font-weight: 500;">宁德时代</td>
+              <td>电池</td>
+              <td>218.50</td>
+              <td style="color: #f87171;">+3.67%</td>
+              <td><span class="tag tag-green">88</span></td>
+              <td><span class="tag tag-green">✓</span></td>
+              <td><span class="tag tag-green">✓</span></td>
+              <td><span class="tag tag-gray">—</span></td>
+              <td><span class="tag tag-green">✓</span></td>
+              <td><span class="tag tag-green">✓</span></td>
+              <td><span class="tag tag-green">✓</span></td>
+              <td><span class="tag tag-green">✓</span></td>
+              <td><button class="btn btn-sm btn-secondary"><i class="ri-star-line"></i></button></td>
+            </tr>
+            <tr>
+              <td style="color: #60a5fa;">002594</td>
+              <td style="color: #fff; font-weight: 500;">比亚迪</td>
+              <td>汽车</td>
+              <td>265.80</td>
+              <td style="color: #f87171;">+1.89%</td>
+              <td><span class="tag tag-yellow">78</span></td>
+              <td><span class="tag tag-green">✓</span></td>
+              <td><span class="tag tag-green">✓</span></td>
+              <td><span class="tag tag-gray">—</span></td>
+              <td><span class="tag tag-yellow">△</span></td>
+              <td><span class="tag tag-green">✓</span></td>
+              <td><span class="tag tag-yellow">△</span></td>
+              <td><span class="tag tag-green">✓</span></td>
+              <td><button class="btn btn-sm btn-secondary"><i class="ri-star-line"></i></button></td>
+            </tr>
+          </tbody>
+        </table>
+        <div style="text-align: center; padding: 12px; border-top: 1px solid #1a1e26;">
+          <span style="font-size: 12px; color: #3b82f6; cursor: pointer;" onclick="switchPage('stockpool', document.querySelectorAll('.nav-item')[3])">查看全部 12 只 →</span>
+        </div>
+      </div>
+
+      <!-- 策略运行记录 -->
+      <div class="card">
+        <div class="section-title">
+          <i class="ri-time-line" style="color: #8b5cf6;"></i>
+          策略运行记录
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>策略名称</th>
+              <th>运行时间</th>
+              <th>耗时</th>
+              <th>命中数</th>
+              <th>状态</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td style="color: #fff;">CAN SLIM 经典</td><td>今日 15:30</td><td>3分24秒</td><td>12 只</td><td><span class="tag tag-green">成功</span></td></tr>
+            <tr><td style="color: #fff;">高ROE+低估值</td><td>今日 09:15</td><td>2分58秒</td><td>28 只</td><td><span class="tag tag-green">成功</span></td></tr>
+            <tr><td style="color: #fff;">强势突破</td><td>今日 09:15</td><td>1分46秒</td><td>45 只</td><td><span class="tag tag-green">成功</span></td></tr>
+            <tr><td style="color: #fff;">小盘成长</td><td>昨日 15:30</td><td>4分12秒</td><td>0 只</td><td><span class="tag tag-gray">无结果</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 右侧：告警 + 市场概览 + 快速操作 -->
+    <div>
+      <div class="card" style="margin-bottom: 16px;">
+        <div class="section-title">
+          <i class="ri-alarm-warning-line" style="color: #ef4444;"></i>
+          今日告警 <span class="tag tag-red" style="margin-left: auto;">3 条</span>
+        </div>
+        <div class="alert-item">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+            <span style="font-size: 13px; font-weight: 600; color: #f87171;">贵州茅台 跌破均线</span>
+            <span style="font-size: 11px; color: #6b7280;">2分钟前</span>
+          </div>
+          <div style="font-size: 12px; color: #9ca3af;">现价 1,652.30 元，跌破 MA20 支撑位</div>
+        </div>
+        <div class="alert-item warning">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+            <span style="font-size: 13px; font-weight: 600; color: #facc15;">宁德时代 量能放大</span>
+            <span style="font-size: 11px; color: #6b7280;">15分钟前</span>
+          </div>
+          <div style="font-size: 12px; color: #9ca3af;">成交量超50日均量62%</div>
+        </div>
+        <div class="alert-item info">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+            <span style="font-size: 13px; font-weight: 600; color: #60a5fa;">中芯国际 创新高</span>
+            <span style="font-size: 11px; color: #6b7280;">45分钟前</span>
+          </div>
+          <div style="font-size: 12px; color: #9ca3af;">创52周新高 78.42 元</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom: 16px;">
+        <div class="section-title"><i class="ri-bar-chart-2-line" style="color: #10b981;"></i>市场概览</div>
+        <div class="indicator-item"><span class="indicator-name">上证指数</span><span class="indicator-value" style="color: #f87171;">3,256.78 +0.45%</span></div>
+        <div class="indicator-item"><span class="indicator-name">深证成指</span><span class="indicator-value" style="color: #f87171;">10,324.51 +0.62%</span></div>
+        <div class="indicator-item"><span class="indicator-name">创业板指</span><span class="indicator-value" style="color: #f87171;">2,156.33 +1.23%</span></div>
+        <div class="indicator-item"><span class="indicator-name">上涨 / 下跌</span><span class="indicator-value"><span style="color: #f87171;">3,128</span><span style="color: #6b7280;"> / </span><span style="color: #4ade80;">1,964</span></span></div>
+        <div class="indicator-item"><span class="indicator-name">涨停 / 跌停</span><span class="indicator-value"><span style="color: #f87171;">58</span><span style="color: #6b7280;"> / </span><span style="color: #4ade80;">12</span></span></div>
+        <div class="indicator-item"><span class="indicator-name">两市成交额</span><span class="indicator-value">8,956 亿</span></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title"><i class="ri-flashlight-line" style="color: #f59e0b;"></i>快速操作</div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+          <div style="padding: 14px; background: #1a1e26; border-radius: 8px; cursor: pointer; text-align: center;" onclick="switchPage('strategy', document.querySelectorAll('.nav-item')[4])">
+            <i class="ri-play-circle-line" style="font-size: 24px; color: #3b82f6;"></i>
+            <div style="font-size: 12px; color: #d1d5db; margin-top: 6px;">运行选股</div>
+          </div>
+          <div style="padding: 14px; background: #1a1e26; border-radius: 8px; cursor: pointer; text-align: center;" onclick="switchPage('datacenter', document.querySelectorAll('.nav-item')[1])">
+            <i class="ri-refresh-line" style="font-size: 24px; color: #10b981;"></i>
+            <div style="font-size: 12px; color: #d1d5db; margin-top: 6px;">数据同步</div>
+          </div>
+          <div style="padding: 14px; background: #1a1e26; border-radius: 8px; cursor: pointer; text-align: center;" onclick="switchPage('whitelist', document.querySelectorAll('.nav-item')[6])">
+            <i class="ri-star-line" style="font-size: 24px; color: #22c55e;"></i>
+            <div style="font-size: 12px; color: #d1d5db; margin-top: 6px;">白名单管理</div>
+          </div>
+          <div style="padding: 14px; background: #1a1e26; border-radius: 8px; cursor: pointer; text-align: center;" onclick="switchPage('monitor', document.querySelectorAll('.nav-item')[8])">
+            <i class="ri-notification-badge-line" style="font-size: 24px; color: #eab308;"></i>
+            <div style="font-size: 12px; color: #d1d5db; margin-top: 6px;">添加监控</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 页面2：数据中心 ========== -->
+<div class="page" id="page-datacenter">
+  <div class="breadcrumb">数据层 / 数据中心</div>
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+    <div>
+      <h2 style="font-size: 22px; font-weight: 700; color: #fff; margin: 0;">数据中心</h2>
+      <p style="font-size: 13px; color: #6b7280; margin: 4px 0 0;">数据获取 · 数据清洗 · 底层数据处理</p>
+    </div>
+    <div style="display: flex; gap: 10px;">
+      <button class="btn btn-secondary"><i class="ri-settings-3-line"></i>接口配置</button>
+      <button class="btn btn-primary"><i class="ri-refresh-line"></i>立即同步</button>
+    </div>
+  </div>
+
+  <!-- 数据源状态 -->
+  <div class="grid-dashboard" style="margin-bottom: 20px;">
+    <div class="stat-card">
+      <div class="stat-label">数据源接入</div>
+      <div class="stat-value">4</div>
+      <div style="font-size: 12px; color: #4ade80;"><i class="ri-checkbox-circle-line"></i> 全部正常</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">今日数据量</div>
+      <div class="stat-value">5,287</div>
+      <div style="font-size: 12px; color: #6b7280;">只A股 · 含财务指标</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">数据完整率</div>
+      <div class="stat-value">98.6%</div>
+      <div style="font-size: 12px; color: #4ade80;"><i class="ri-arrow-up-line"></i> +0.3%</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">最近同步</div>
+      <div class="stat-value" style="font-size: 20px;">15:30</div>
+      <div style="font-size: 12px; color: #6b7280;">用时 3分24秒</div>
+    </div>
+  </div>
+
+  <!-- 数据获取 + 数据清洗 -->
+  <div class="grid-two" style="margin-bottom: 20px;">
+    <!-- 左：数据获取 -->
+    <div class="card">
+      <div class="section-title">
+        <i class="ri-download-cloud-2-line" style="color: #3b82f6;"></i>
+        数据获取
+      </div>
+
+      <div class="config-group-title"><i class="ri-plug-line" style="color: #6b7280; font-size: 14px;"></i> 接口源</div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px;">
+        <div class="source-card">
+          <h4><i class="ri-database-2-line" style="color: #3b82f6;"></i> Tushare</h4>
+          <p>A股核心行情、财务数据、龙虎榜等，主力数据源</p>
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span class="tag tag-green">已连接</span>
+            <div class="switch on"></div>
+          </div>
+        </div>
+        <div class="source-card">
+          <h4><i class="ri-line-chart-line" style="color: #22c55e;"></i> akshare</h4>
+          <p>东方财富、新浪财经等开源数据，补充源</p>
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span class="tag tag-green">已连接</span>
+            <div class="switch on"></div>
+          </div>
+        </div>
+        <div class="source-card">
+          <h4><i class="ri-global-line" style="color: #a78bfa;"></i> Yfinance</h4>
+          <p>美股/港股行情数据，跨境标的补充</p>
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span class="tag tag-yellow">备用</span>
+            <div class="switch"></div>
+          </div>
+        </div>
+        <div class="source-card">
+          <h4><i class="ri-braces-line" style="color: #f59e0b;"></i> Qlib</h4>
+          <p>微软量化金融数据集，回测专用</p>
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span class="tag tag-gray">未启用</span>
+            <div class="switch"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="config-group-title"><i class="ri-stack-line" style="color: #6b7280; font-size: 14px;"></i> 数据类型</div>
+      <div class="config-row">
+        <div class="config-label">官方数据<small>交易所官方行情、财务报表</small></div>
+        <div class="switch on"></div>
+      </div>
+      <div class="config-row">
+        <div class="config-label">东财数据<small>东方财富网行情、资金流向</small></div>
+        <div class="switch on"></div>
+      </div>
+      <div class="config-row">
+        <div class="config-label">免费数据<small>公开免费数据源补充</small></div>
+        <div class="switch on"></div>
+      </div>
+      <div class="config-row">
+        <div class="config-label">专业数据<small>机构研报、盈利预测</small></div>
+        <div class="switch"></div>
+      </div>
+      <div class="config-row">
+        <div class="config-label">学术研究和数据库<small>论文、行业研究报告</small></div>
+        <div class="switch"></div>
+      </div>
+      <div class="config-row">
+        <div class="config-label">搜索引擎和社交媒体<small>舆情热度、关键词追踪</small></div>
+        <div class="switch"></div>
+      </div>
+
+      <div class="config-group-title" style="margin-top: 20px;"><i class="ri-calendar-line" style="color: #6b7280; font-size: 14px;"></i> 数据抓取</div>
+      <div class="config-row">
+        <div class="config-label">即时A股日报<small>每日收盘后自动抓取行情数据</small></div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <span class="config-value">每日 15:30</span>
+          <div class="switch on"></div>
+        </div>
+      </div>
+      <div class="config-row">
+        <div class="config-label">财务报表<small>季报/年报/快报自动更新</small></div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <span class="config-value">实时更新</span>
+          <div class="switch on"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右：数据清洗 -->
+    <div class="card">
+      <div class="section-title">
+        <i class="ri-filter-3-line" style="color: #10b981;"></i>
+        数据清洗
+      </div>
+
+      <div class="config-group-title"><i class="ri-tools-line" style="color: #6b7280; font-size: 14px;"></i> 清洗规则</div>
+      <div class="config-row">
+        <div class="config-label">缺失值填补<small>用行业均值/插值法填充缺失数据</small></div>
+        <div class="switch on"></div>
+      </div>
+      <div class="config-row">
+        <div class="config-label">异常校正<small>识别并修正极端异常值</small></div>
+        <div class="switch on"></div>
+      </div>
+      <div class="config-row">
+        <div class="config-label">数据位置异常等字段<small>统一字段名和数据格式</small></div>
+        <div class="switch on"></div>
+      </div>
+      <div class="config-row">
+        <div class="config-label">计算技术指标<small>MA、MACD、RSI、布林带等</small></div>
+        <div class="switch on"></div>
+      </div>
+      <div class="config-row">
+        <div class="config-label">合并财务因子<small>多源财务数据合并去重</small></div>
+        <div class="switch on"></div>
+      </div>
+
+      <div style="margin-top: 24px;">
+        <div class="config-group-title"><i class="ri-pie-chart-line" style="color: #6b7280; font-size: 14px;"></i> 清洗质量</div>
+        <div style="display: flex; align-items: center; justify-content: center; padding: 20px 0;">
+          <div class="metric-ring">
+            <svg width="80" height="80" viewBox="0 0 80 80">
+              <circle cx="40" cy="40" r="34" class="metric-ring-bg"/>
+              <circle cx="40" cy="40" r="34" class="metric-ring-fill" stroke-dasharray="208 214" stroke-dashoffset="0"/>
+            </svg>
+            <div class="metric-ring-text">
+              <span style="font-size: 20px; font-weight: 700; color: #fff;">97%</span>
+              <span style="font-size: 10px; color: #6b7280;">合格率</span>
+            </div>
+          </div>
+        </div>
+        <div class="indicator-item">
+          <span class="indicator-name">原始数据条目</span>
+          <span class="indicator-value">28,450</span>
+        </div>
+        <div class="indicator-item">
+          <span class="indicator-name">已清洗条目</span>
+          <span class="indicator-value">27,678</span>
+        </div>
+        <div class="indicator-item">
+          <span class="indicator-name">异常剔除</span>
+          <span class="indicator-value" style="color: #f87171;">142</span>
+        </div>
+        <div class="indicator-item">
+          <span class="indicator-name">缺失填补</span>
+          <span class="indicator-value" style="color: #facc15;">630</span>
+        </div>
+      </div>
+
+      <div style="margin-top: 24px;">
+        <div class="config-group-title"><i class="ri-terminal-line" style="color: #6b7280; font-size: 14px;"></i> 最近清洗日志</div>
+        <div style="background: #0a0c10; border-radius: 8px; padding: 12px; max-height: 160px; overflow-y: auto;" class="scrollbar">
+          <div class="log-line success">[15:30:02] 开始今日数据清洗任务</div>
+          <div class="log-line">[15:30:05] 缺失值填补完成，处理 236 条</div>
+          <div class="log-line">[15:30:08] 异常值校正完成，剔除 47 条</div>
+          <div class="log-line">[15:30:12] 技术指标计算完成，32 个指标</div>
+          <div class="log-line success">[15:30:18] 财务因子合并完成</div>
+          <div class="log-line success">[15:30:20] 清洗任务完成，合格率 97.3%</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 底部操作栏 -->
+  <div class="floating-bar">
+    <div style="display: flex; align-items: center; gap: 12px;">
+      <i class="ri-information-line" style="color: #6b7280; font-size: 18px;"></i>
+      <span style="font-size: 13px; color: #9ca3af;">数据配置变更后需重新同步数据才能生效</span>
+    </div>
+    <div style="display: flex; gap: 10px;">
+      <button class="btn btn-secondary">重置默认</button>
+      <button class="btn btn-primary"><i class="ri-save-line"></i>保存配置</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 页面3：资源池 ========== -->
+<div class="page" id="page-resource">
+  <div class="breadcrumb">数据层 / 资源池</div>
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+    <div>
+      <h2 style="font-size: 22px; font-weight: 700; color: #fff; margin: 0;">资源池</h2>
+      <p style="font-size: 13px; color: #6b7280; margin: 4px 0 0;">研究资源管理 · 基本面 · 技术面 · 文档导入</p>
+    </div>
+    <div style="display: flex; gap: 10px;">
+      <button class="btn btn-secondary"><i class="ri-upload-line"></i>导入文档</button>
+      <button class="btn btn-primary"><i class="ri-add-line"></i>添加资源</button>
+    </div>
+  </div>
+
+  <div class="tab-bar">
+    <div class="tab active" onclick="switchTab('resource', 'all', this)">全部资源</div>
+    <div class="tab" onclick="switchTab('resource', 'fundamental', this)">基本面库</div>
+    <div class="tab" onclick="switchTab('resource', 'technical', this)">技术面库</div>
+    <div class="tab" onclick="switchTab('resource', 'docs', this)">文档导入</div>
+  </div>
+
+  <div class="grid-three" style="margin-bottom: 20px;">
+    <div class="stat-card">
+      <div class="stat-label">基本面资源</div>
+      <div class="stat-value">328</div>
+      <div style="font-size: 12px; color: #6b7280;">个股 · 行业 · 宏观</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">技术面资源</div>
+      <div class="stat-value">56</div>
+      <div style="font-size: 12px; color: #6b7280;">指标 · 形态 · 策略</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">导入文档</div>
+      <div class="stat-value">12</div>
+      <div style="font-size: 12px; color: #6b7280;">研报 · 财报 · 书籍</div>
+    </div>
+  </div>
+
+  <!-- 基本面库 -->
+  <div class="card" style="margin-bottom: 16px;">
+    <div class="section-title">
+      <i class="ri-file-chart-line" style="color: #3b82f6;"></i>
+      基本面资源库
+    </div>
+    <div class="section-subtitle">按个股、排名、规模、行业分类的基本面研究资料</div>
+
+    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;">
+      <div class="resource-item">
+        <div class="resource-icon" style="background: rgba(59,130,246,0.15); color: #60a5fa;">
+          <i class="ri-building-line"></i>
+        </div>
+        <div style="flex: 1;">
+          <div style="font-size: 13px; font-weight: 600; color: #fff;">个股基本面</div>
+          <div style="font-size: 11px; color: #6b7280; margin-top: 2px;">256 只股票深度资料</div>
+          <div style="display: flex; gap: 6px; margin-top: 6px;">
+            <span class="tag tag-blue">财务</span>
+            <span class="tag tag-green">估值</span>
+          </div>
+        </div>
+      </div>
+      <div class="resource-item">
+        <div class="resource-icon" style="background: rgba(245,158,11,0.15); color: #fbbf24;">
+          <i class="ri-trophy-line"></i>
+        </div>
+        <div style="flex: 1;">
+          <div style="font-size: 13px; font-weight: 600; color: #fff;">排名榜单</div>
+          <div style="font-size: 11px; color: #6b7280; margin-top: 2px;">ROE/营收/净利润排名</div>
+          <div style="display: flex; gap: 6px; margin-top: 6px;">
+            <span class="tag tag-yellow">榜单</span>
+            <span class="tag tag-blue">行业</span>
+          </div>
+        </div>
+      </div>
+      <div class="resource-item">
+        <div class="resource-icon" style="background: rgba(139,92,246,0.15); color: #a78bfa;">
+          <i class="ri-scales-3-line"></i>
+        </div>
+        <div style="flex: 1;">
+          <div style="font-size: 13px; font-weight: 600; color: #fff;">规模分类</div>
+          <div style="font-size: 11px; color: #6b7280; margin-top: 2px;">大盘/中盘/小盘股分类</div>
+          <div style="display: flex; gap: 6px; margin-top: 6px;">
+            <span class="tag tag-purple">市值</span>
+            <span class="tag tag-gray">流通盘</span>
+          </div>
+        </div>
+      </div>
+      <div class="resource-item">
+        <div class="resource-icon" style="background: rgba(16,185,129,0.15); color: #34d399;">
+          <i class="ri-apps-line"></i>
+        </div>
+        <div style="flex: 1;">
+          <div style="font-size: 13px; font-weight: 600; color: #fff;">行业研究</div>
+          <div style="font-size: 11px; color: #6b7280; margin-top: 2px;">28个申万一级行业</div>
+          <div style="display: flex; gap: 6px; margin-top: 6px;">
+            <span class="tag tag-green">行业</span>
+            <span class="tag tag-yellow">周期</span>
+          </div>
+        </div>
+      </div>
+      <div class="resource-item">
+        <div class="resource-icon" style="background: rgba(239,68,68,0.15); color: #f87171;">
+          <i class="ri-newspaper-line"></i>
+        </div>
+        <div style="flex: 1;">
+          <div style="font-size: 13px; font-weight: 600; color: #fff;">季度财报</div>
+          <div style="font-size: 11px; color: #6b7280; margin-top: 2px;">最新季报/年报数据库</div>
+          <div style="display: flex; gap: 6px; margin-top: 6px;">
+            <span class="tag tag-red">财报</span>
+            <span class="tag tag-blue">业绩</span>
+          </div>
+        </div>
+      </div>
+      <div class="resource-item">
+        <div class="resource-icon" style="background: rgba(234,179,8,0.15); color: #facc15;">
+          <i class="ri-search-eye-line"></i>
+        </div>
+        <div style="flex: 1;">
+          <div style="font-size: 13px; font-weight: 600; color: #fff;">机构研报</div>
+          <div style="font-size: 11px; color: #6b7280; margin-top: 2px;">券商研报合集</div>
+          <div style="display: flex; gap: 6px; margin-top: 6px;">
+            <span class="tag tag-yellow">研报</span>
+            <span class="tag tag-purple">评级</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 技术面库 + 文档导入 -->
+  <div class="grid-two">
+    <div class="card">
+      <div class="section-title">
+        <i class="ri-line-chart-line" style="color: #22c55e;"></i>
+        技术面资源库
+      </div>
+      <div class="section-subtitle">技术指标、K线形态、量价关系等研究资料</div>
+
+      <div class="config-row">
+        <div class="config-label">均线系统<small>MA/EMA/BOLL等均线研究</small></div>
+        <span class="config-value">18 篇</span>
+      </div>
+      <div class="config-row">
+        <div class="config-label">量价关系<small>成交量与价格联动分析</small></div>
+        <span class="config-value">12 篇</span>
+      </div>
+      <div class="config-row">
+        <div class="config-label">K线形态<small>经典K线组合与形态识别</small></div>
+        <span class="config-value">15 篇</span>
+      </div>
+      <div class="config-row">
+        <div class="config-label">震荡指标<small>RSI/KD/MACD等</small></div>
+        <span class="config-value">8 篇</span>
+      </div>
+      <div class="config-row">
+        <div class="config-label">趋势理论<small>道氏理论/波浪理论/缠论</small></div>
+        <span class="config-value">3 篇</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">
+        <i class="ri-file-pdf-line" style="color: #ef4444;"></i>
+        最近导入文档
+      </div>
+      <div class="section-subtitle">支持PDF/Word/Excel/图片等格式</div>
+
+      <div class="resource-item">
+        <div class="resource-icon" style="background: rgba(239,68,68,0.15); color: #f87171;">
+          <i class="ri-file-pdf-2-line"></i>
+        </div>
+        <div style="flex: 1;">
+          <div style="font-size: 13px; font-weight: 600; color: #fff;">笑傲股市.pdf</div>
+          <div style="font-size: 11px; color: #6b7280; margin-top: 2px;">CAN SLIM 原版著作 · 2天前</div>
+        </div>
+        <span class="tag tag-green">已解析</span>
+      </div>
+      <div class="resource-item">
+        <div class="resource-icon" style="background: rgba(59,130,246,0.15); color: #60a5fa;">
+          <i class="ri-file-excel-2-line"></i>
+        </div>
+        <div style="flex: 1;">
+          <div style="font-size: 13px; font-weight: 600; color: #fff;">股票池筛选模板.xlsx</div>
+          <div style="font-size: 11px; color: #6b7280; margin-top: 2px;">自定义筛选条件 · 5天前</div>
+        </div>
+        <span class="tag tag-green">已解析</span>
+      </div>
+      <div class="resource-item">
+        <div class="resource-icon" style="background: rgba(234,179,8,0.15); color: #facc15;">
+          <i class="ri-file-text-line"></i>
+        </div>
+        <div style="flex: 1;">
+          <div style="font-size: 13px; font-weight: 600; color: #fff;">2026中期策略报告.docx</div>
+          <div style="font-size: 11px; color: #6b7280; margin-top: 2px;">券商中期策略 · 1周前</div>
+        </div>
+        <span class="tag tag-yellow">解析中</span>
+      </div>
+
+      <div style="padding: 16px; border: 2px dashed #2d3340; border-radius: 8px; text-align: center; margin-top: 12px; cursor: pointer;">
+        <i class="ri-upload-cloud-2-line" style="font-size: 24px; color: #6b7280;"></i>
+        <div style="font-size: 12px; color: #6b7280; margin-top: 6px;">拖拽文件到此处，或点击上传</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 页面4：股票池 ========== -->
+<div class="page" id="page-stockpool">
+  <div class="breadcrumb">选股层 / 股票池</div>
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+    <div>
+      <h2 style="font-size: 22px; font-weight: 700; color: #fff; margin: 0;">股票池</h2>
+      <p style="font-size: 13px; color: #6b7280; margin: 4px 0 0;">实盘数据 · 筛选过滤 · 生成股票池</p>
+    </div>
+    <div style="display: flex; gap: 10px;">
+      <button class="btn btn-secondary"><i class="ri-download-line"></i>导出</button>
+      <button class="btn btn-primary"><i class="ri-filter-3-line"></i>高级筛选</button>
+    </div>
+  </div>
+
+  <!-- 关注元素统计 -->
+  <div class="grid-dashboard" style="margin-bottom: 16px;">
+    <div class="stat-card">
+      <div class="stat-label">增长幅度</div>
+      <div class="stat-value" style="font-size: 20px;">+25.6%</div>
+      <div style="font-size: 12px; color: #4ade80;">季度平均</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">年增幅</div>
+      <div class="stat-value" style="font-size: 20px;">+38.2%</div>
+      <div style="font-size: 12px; color: #4ade80;">营收年度增长</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">年每股收益</div>
+      <div class="stat-value" style="font-size: 20px;">2.85</div>
+      <div style="font-size: 12px; color: #6b7280;">池内平均</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">现金流</div>
+      <div class="stat-value" style="font-size: 20px;">+17.3%</div>
+      <div style="font-size: 12px; color: #4ade80;">经营现金流增长</div>
+    </div>
+  </div>
+
+  <!-- 筛选过滤条件 -->
+  <div class="card" style="margin-bottom: 16px;">
+    <div class="section-title">
+      <i class="ri-filter-3-line" style="color: #f59e0b;"></i>
+      筛选过滤
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;">
+      <div>
+        <div style="font-size: 12px; color: #6b7280; margin-bottom: 8px;">股票类型</div>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+          <span class="tag tag-green" style="cursor: pointer;">个股</span>
+          <span class="tag tag-gray" style="cursor: pointer;">首次公开招股</span>
+          <span class="tag tag-blue" style="cursor: pointer;">大盘股</span>
+          <span class="tag tag-purple" style="cursor: pointer;">小盘股</span>
+        </div>
+      </div>
+      <div>
+        <div style="font-size: 12px; color: #6b7280; margin-bottom: 8px;">行业</div>
+        <select class="config-select" style="width: 100%;">
+          <option>全部行业</option>
+          <option>半导体</option>
+          <option>新能源</option>
+          <option>医药生物</option>
+        </select>
+      </div>
+      <div>
+        <div style="font-size: 12px; color: #6b7280; margin-bottom: 8px;">代码搜索</div>
+        <div class="search-box">
+          <i class="ri-search-line"></i>
+          <input type="text" placeholder="代码/名称...">
+        </div>
+      </div>
+      <div>
+        <div style="font-size: 12px; color: #6b7280; margin-bottom: 8px;">排序方式</div>
+        <select class="config-select" style="width: 100%;">
+          <option>综合评分 ↓</option>
+          <option>涨幅 ↓</option>
+          <option>市值 ↓</option>
+          <option>ROE ↓</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- 股票列表 -->
+  <div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+      <div class="section-title" style="margin-bottom: 0;">
+        <i class="ri-stock-line" style="color: #3b82f6;"></i>
+        股票池列表
+      </div>
+      <span class="tag tag-gray">共 5,287 只</span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th><input type="checkbox" style="accent-color: #3b82f6;"></th>
+          <th>代码</th>
+          <th>名称</th>
+          <th>行业</th>
+          <th>现价</th>
+          <th>涨跌幅</th>
+          <th>市值(亿)</th>
+          <th>PE</th>
+          <th>ROE</th>
+          <th>量比</th>
+          <th>走势</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody id="stockTableBody"></tbody>
+    </table>
+    <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px; border-top: 1px solid #1a1e26;">
+      <span style="font-size: 12px; color: #6b7280;">显示 1-20 / 5,287</span>
+      <div style="display: flex; gap: 6px;">
+        <button class="btn btn-sm btn-secondary">上一页</button>
+        <button class="btn btn-sm btn-primary">1</button>
+        <button class="btn btn-sm btn-secondary">2</button>
+        <button class="btn btn-sm btn-secondary">3</button>
+        <span style="color: #6b7280; font-size: 12px; padding: 4px 8px;">...</span>
+        <button class="btn btn-sm btn-secondary">265</button>
+        <button class="btn btn-sm btn-secondary">下一页</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 页面5：策略配置 ========== -->
+<div class="page" id="page-strategy">
+  <div class="breadcrumb">选股层 / 策略配置</div>
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+    <div>
+      <h2 style="font-size: 22px; font-weight: 700; color: #fff; margin: 0;">策略配置</h2>
+      <p style="font-size: 13px; color: #6b7280; margin: 4px 0 0;">买入 · 仓位 · 风控 · 头寸 · CAN SLIM 体系</p>
+    </div>
+    <div style="display: flex; gap: 10px;">
+      <button class="btn btn-secondary"><i class="ri-file-copy-line"></i>复制策略</button>
+      <button class="btn btn-primary"><i class="ri-play-fill"></i>运行选股</button>
+    </div>
+  </div>
+
+  <!-- 策略选择栏 -->
+  <div class="card" style="margin-bottom: 16px;">
+    <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+      <select class="config-select" style="min-width: 200px;">
+        <option>CAN SLIM 经典策略</option>
+        <option>高ROE+低估值策略</option>
+        <option>强势突破策略</option>
+        <option>小盘成长策略</option>
+      </select>
+      <div class="switch on"></div>
+      <span class="tag tag-green">已启用</span>
+      <span style="margin-left: auto; font-size: 12px; color: #6b7280;">关键词查询：</span>
+      <div class="search-box" style="width: 180px;">
+        <i class="ri-search-line"></i>
+        <input type="text" placeholder="行业/代码/关键词">
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab 切换 -->
+  <div class="tab-bar">
+    <div class="tab active" onclick="switchTab('strategy', 'buy', this)">买入配置</div>
+    <div class="tab" onclick="switchTab('strategy', 'position', this)">仓位管理</div>
+    <div class="tab" onclick="switchTab('strategy', 'risk', this)">风控规则</div>
+    <div class="tab" onclick="switchTab('strategy', 'sizing', this)">头寸管理</div>
+    <div class="tab" onclick="switchTab('strategy', 'canslim', this)">CAN SLIM</div>
+  </div>
+
+  <!-- 买入配置 -->
+  <div id="tab-strategy-buy" class="tab-content">
+    <div class="grid-two">
+      <!-- 买入价格 -->
+      <div class="card">
+        <div class="section-title"><i class="ri-price-tag-3-line" style="color: #22c55e;"></i>买入价格</div>
+        <div class="config-row">
+          <div class="config-label">买入价格条件<small>小于设定价格百分比时触发</small></div>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <input type="text" class="config-input" value="小于买入价 5%">
+          </div>
+        </div>
+        <div class="config-row">
+          <div class="config-label">90%分位 — 高位时<small>接近年内高位时谨慎买入</small></div>
+          <div class="switch on"></div>
+        </div>
+        <div class="config-row">
+          <div class="config-label">±15% — 偏即时<small>价格区间内允许买入</small></div>
+          <input type="text" class="config-input" value="±15%">
+        </div>
+        <div class="config-row">
+          <div class="config-label">近52周% — 高即时<small>52周新高附近买入</small></div>
+          <div class="switch on"></div>
+        </div>
+        <div class="config-row">
+          <div class="config-label">超现价 — 价位<small>突破现价时追涨买入</small></div>
+          <div class="switch"></div>
+        </div>
+        <div class="config-row">
+          <div class="config-label">低5% — 分位<small>回调至5%低位时买入</small></div>
+          <div class="switch"></div>
+        </div>
+      </div>
+
+      <!-- 买入时机 -->
+      <div class="card">
+        <div class="section-title"><i class="ri-time-line" style="color: #f59e0b;"></i>买入时机</div>
+        <div class="config-row">
+          <div class="config-label">强势股<small>选择趋势明确的强势标的</small></div>
+          <div class="switch on"></div>
+        </div>
+        <div class="config-row">
+          <div class="config-label">上涨 — 回调<small>上涨趋势中回调买入</small></div>
+          <div class="switch on"></div>
+        </div>
+        <div class="config-row">
+          <div class="config-label">回调幅度<small>回调多少比例时考虑买入</small></div>
+          <select class="config-select"><option>8%-12%</option></select>
+        </div>
+        <div class="config-row">
+          <div class="config-label">20/60日均线 — 节点<small>均线金叉/支撑位为买入节点</small></div>
+          <div class="switch on"></div>
+        </div>
+        <div class="config-row">
+          <div class="config-label">技术指标 — 条件<small>MACD/RSI/KDJ等指标条件</small></div>
+          <select class="config-select"><option>MACD金叉 + RSI<70</option></select>
+        </div>
+        <div class="config-row">
+          <div class="config-label">强势股 — 目标<small>强势股回调至均线目标位</small></div>
+          <div class="switch on"></div>
+        </div>
+        <div class="config-row">
+          <div class="config-label">移动平均线 — 利佛模型<small>利佛摩尔关键点买入法</small></div>
+          <div class="switch"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 仓位管理 -->
+  <div id="tab-strategy-position" class="tab-content" style="display: none;">
+    <div class="grid-two">
+      <div class="card">
+        <div class="section-title"><i class="ri-pie-chart-2-line" style="color: #8b5cf6;"></i>仓位配置</div>
+        <div class="config-row">
+          <div class="config-label">全仓买入<small>单只股票是否允许全仓</small></div>
+          <div class="switch"></div>
+        </div>
+        <div class="config-row">
+          <div class="config-label">单只最大仓位<small>单只股票占总资金比例上限</small></div>
+          <select class="config-select"><option>5% - 10%</option></select>
+        </div>
+        <div class="config-row">
+          <div class="config-label">集中投资比例<small>核心持仓占总资金比例</small></div>
+          <input type="text" class="config-input" value="25%">
+        </div>
+        <div class="config-row">
+          <div class="config-label">单道散投<small>分散投资单只比例</small></div>
+          <input type="text" class="config-input" value="10%">
+        </div>
+        <div class="config-row">
+          <div class="config-label">s10 单道散<small>10只股票均匀分散</small></div>
+          <div class="switch"></div>
+        </div>
+        <div class="config-row">
+          <div class="config-label">最优比例<small>凯利公式/风险平价最优仓位</small></div>
+          <input type="text" class="config-input" value="5%-6.5%">
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title"><i class="ri-stack-line" style="color: #3b82f6;"></i>头寸规模</div>
+        <div class="config-row">
+          <div class="config-label">最小头寸<small>单只股票最小建仓比例</small></div>
+          <input type="text" class="config-input" value="最小 25%">
+        </div>
+        <div class="config-row">
+          <div class="config-label">最大头寸<small>单只股票最大持仓比例</small></div>
+          <input type="text" class="config-input" value="最大 25%">
+        </div>
+        <div class="config-row">
+          <div class="config-label">头寸持有周期<short></short></div>
+          <select class="config-select"><option>9 - 25 日</option></select>
+        </div>
+        <div class="config-row">
+          <div class="config-label">全仓期限股<small>全仓持有时间限制</small></div>
+          <div class="switch"></div>
+        </div>
+        <div class="config-row">
+          <div class="config-label">支撑资金比例<small>预留应急资金比例</small></div>
+          <input type="text" class="config-input" value="5% - 10%">
+        </div>
+
+        <div style="margin-top: 20px; padding: 16px; background: #0f1318; border-radius: 8px;">
+          <div style="font-size: 12px; color: #6b7280; margin-bottom: 10px;">仓位分配示意（100万资金）</div>
+          <div style="display: flex; height: 24px; border-radius: 4px; overflow: hidden;">
+            <div style="width: 25%; background: #3b82f6;" title="核心仓位 25%"></div>
+            <div style="width: 40%; background: #8b5cf6;" title="分散持仓 40%"></div>
+            <div style="width: 25%; background: #10b981;" title="机动仓位 25%"></div>
+            <div style="width: 10%; background: #6b7280;" title="现金 10%"></div>
+          </div>
+          <div style="display: flex; justify-content: space-between; margin-top: 8px; font-size: 11px; color: #9ca3af;">
+            <span><span style="color: #3b82f6;">●</span> 核心 25%</span>
+            <span><span style="color: #8b5cf6;">●</span> 分散 40%</span>
+            <span><span style="color: #10b981;">●</span> 机动 25%</span>
+            <span><span style="color: #6b7280;">●</span> 现金 10%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 风控规则 -->
+  <div id="tab-strategy-risk" class="tab-content" style="display: none;">
+    <div class="grid-two">
+      <div class="card">
+        <div class="section-title"><i class="ri-shield-check-line" style="color: #ef4444;"></i>止损规则</div>
+        <div class="config-row">
+          <div class="config-label">买入点止损<small>跌破买入价多少止损</small></div>
+          <select class="config-select"><option>5% - 8%</option></select>
+        </div>
+        <div class="config-row">
+          <div class="config-label">X2 下跌趋势<small>连续两日大幅下跌止损</small></div>
+          <div class="switch on"></div>
+        </div>
+        <div class="config-row">
+          <div class="config-label">下跌 — 趋势<small>趋势破位时坚决止损</small></div>
+          <div class="switch on"></div>
+        </div>
+        <div class="config-row">
+          <div class="config-label">单道标准<small>单只股票最大亏损比例</small></div>
+          <input type="text" class="config-input" value="3% - 10%">
+        </div>
+        <div class="config-row">
+          <div class="config-label">底部风险<small>底部区域放宽止损幅度</small></div>
+          <input type="text" class="config-input" value="1% - 3%">
+        </div>
+        <div class="config-row">
+          <div class="config-label">全仓风险比例<small>总账户最大回撤限制</small></div>
+          <input type="text" class="config-input" value="2% - 3%">
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title"><i class="ri-windy-line" style="color: #22c55e;"></i>流动性 & 波动性</div>
+        <div class="config-row">
+          <div class="config-label">流动性 — 好<small>只选流动性好的标的</small></div>
+          <div class="switch on"></div>
+        </div>
+        <div class="config-row">
+          <div class="config-label">成交量筛选<small>日均成交量范围</small></div>
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <input type="text" class="config-input" value="700万" style="width: 80px;">
+            <span style="color: #6b7280;">-</span>
+            <input type="text" class="config-input" value="2000万股" style="width: 80px;">
+          </div>
+        </div>
+        <div class="config-row">
+          <div class="config-label">风险比例 — 单只<small>单只风险占总资金比例</small></div>
+          <input type="text" class="config-input" value="2%-3%">
+        </div>
+        <div class="config-row">
+          <div class="config-label">风险比例 — 组合<small>组合整体风险敞口</small></div>
+          <input type="text" class="config-input" value="5%-10%">
+        </div>
+        <div class="config-row">
+          <div class="config-label">风险控制 — 底部风险<small>底部区域风险控制策略</small></div>
+          <div class="switch on"></div>
+        </div>
+        <div class="config-row">
+          <div class="config-label">支撑资金<small>应急支撑资金储备</small></div>
+          <input type="text" class="config-input" value="5% - 10%">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 头寸管理 -->
+  <div id="tab-strategy-sizing" class="tab-content" style="display: none;">
+    <div class="grid-two">
+      <div class="card">
+        <div class="section-title"><i class="ri-scales-3-line" style="color: #a78bfa;"></i>头寸计算规则</div>
+        <div class="config-row">
+          <div class="config-label">头寸计算方法<small>凯利公式/固定比例/等权分配</small></div>
+          <select class="config-select"><option>凯利公式优化</option></select>
+        </div>
+        <div class="config-row">
+          <div class="config-label">最小头寸比例<small>单只股票最小建仓</small></div>
+          <input type="text" class="config-input" value="最小 25%">
+        </div>
+        <div class="config-row">
+          <div class="config-label">最大头寸比例<small>单只股票上限</small></div>
+          <input type="text" class="config-input" value="最大 25%">
+        </div>
+        <div class="config-row">
+          <div class="config-label">头寸调整周期<small>多久重新平衡一次头寸</small></div>
+          <select class="config-select"><option>9 - 25 日</option></select>
+        </div>
+        <div class="config-row">
+          <div class="config-label">全仓期限股数<small>最多同时持有股票数</small></div>
+          <input type="text" class="config-input" value="8 - 12 只">
+        </div>
+        <div class="config-row">
+          <div class="config-label">单笔风险比例<small>每笔交易最大风险</small></div>
+          <input type="text" class="config-input" value="2% - 3%">
+        </div>
+        <div class="config-row">
+          <div class="config-label">支撑资金比例<small>预留现金比例</small></div>
+          <input type="text" class="config-input" value="5% - 10%">
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title"><i class="ri-calculator-line" style="color: #facc15;"></i>头寸计算器</div>
+        <div style="padding: 16px; background: #0f1318; border-radius: 8px; margin-bottom: 16px;">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <div>
+              <div style="font-size: 12px; color: #6b7280; margin-bottom: 6px;">总资金</div>
+              <input type="text" class="config-input" style="width: 100%;" value="1,000,000">
+            </div>
+            <div>
+              <div style="font-size: 12px; color: #6b7280; margin-bottom: 6px;">买入价格</div>
+              <input type="text" class="config-input" style="width: 100%;" value="78.42">
+            </div>
+            <div>
+              <div style="font-size: 12px; color: #6b7280; margin-bottom: 6px;">止损价</div>
+              <input type="text" class="config-input" style="width: 100%;" value="72.15">
+            </div>
+            <div>
+              <div style="font-size: 12px; color: #6b7280; margin-bottom: 6px;">单笔风险</div>
+              <input type="text" class="config-input" style="width: 100%;" value="2%">
+            </div>
+          </div>
+          <button class="btn btn-primary" style="width: 100%; margin-top: 12px; justify-content: center;"><i class="ri-calculator-line"></i>计算头寸</button>
+        </div>
+
+        <div class="indicator-item">
+          <span class="indicator-name">建议买入股数</span>
+          <span class="indicator-value" style="color: #22c55e; font-size: 18px;">3,200 股</span>
+        </div>
+        <div class="indicator-item">
+          <span class="indicator-name">占用资金</span>
+          <span class="indicator-value">25.1 万 (25.1%)</span>
+        </div>
+        <div class="indicator-item">
+          <span class="indicator-name">最大亏损</span>
+          <span class="indicator-value" style="color: #f87171;">2.0 万 (2%)</span>
+        </div>
+        <div class="indicator-item">
+          <span class="indicator-name">风险回报比</span>
+          <span class="indicator-value" style="color: #22c55e;">1 : 3.2</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CAN SLIM -->
+  <div id="tab-strategy-canslim" class="tab-content" style="display: none;">
+    <div class="card" style="margin-bottom: 16px;">
+      <div class="section-title"><i class="ri-vip-crown-line" style="color: #f59e0b;"></i>CAN SLIM 七维度评分</div>
+      <div class="canslim-grid">
+        <div class="canslim-item">
+          <div class="canslim-letter" style="color: #ef4444;">C</div>
+          <div class="canslim-label">当季收益</div>
+          <div style="margin-top: 8px;">
+            <div class="score-bar">
+              <div class="score-track"><div class="score-fill" style="width: 85%; background: #ef4444;"></div></div>
+              <span style="font-size: 12px; color: #fff; font-weight: 600;">85</span>
+            </div>
+          </div>
+        </div>
+        <div class="canslim-item">
+          <div class="canslim-letter" style="color: #f59e0b;">A</div>
+          <div class="canslim-label">年度收益</div>
+          <div style="margin-top: 8px;">
+            <div class="score-bar">
+              <div class="score-track"><div class="score-fill" style="width: 78%; background: #f59e0b;"></div></div>
+              <span style="font-size: 12px; color: #fff; font-weight: 600;">78</span>
+            </div>
+          </div>
+        </div>
+        <div class="canslim-item">
+          <div class="canslim-letter" style="color: #eab308;">N</div>
+          <div class="canslim-label">新产品新高</div>
+          <div style="margin-top: 8px;">
+            <div class="score-bar">
+              <div class="score-track"><div class="score-fill" style="width: 72%; background: #eab308;"></div></div>
+              <span style="font-size: 12px; color: #fff; font-weight: 600;">72</span>
+            </div>
+          </div>
+        </div>
+        <div class="canslim-item">
+          <div class="canslim-letter" style="color: #22c55e;">S</div>
+          <div class="canslim-label">供给需求</div>
+          <div style="margin-top: 8px;">
+            <div class="score-bar">
+              <div class="score-track"><div class="score-fill" style="width: 90%; background: #22c55e;"></div></div>
+              <span style="font-size: 12px; color: #fff; font-weight: 600;">90</span>
+            </div>
+          </div>
+        </div>
+        <div class="canslim-item">
+          <div class="canslim-letter" style="color: #3b82f6;">L</div>
+          <div class="canslim-label">龙头股</div>
+          <div style="margin-top: 8px;">
+            <div class="score-bar">
+              <div class="score-track"><div class="score-fill" style="width: 82%; background: #3b82f6;"></div></div>
+              <span style="font-size: 12px; color: #fff; font-weight: 600;">82</span>
+            </div>
+          </div>
+        </div>
+        <div class="canslim-item">
+          <div class="canslim-letter" style="color: #8b5cf6;">I</div>
+          <div class="canslim-label">机构认可</div>
+          <div style="margin-top: 8px;">
+            <div class="score-bar">
+              <div class="score-track"><div class="score-fill" style="width: 76%; background: #8b5cf6;"></div></div>
+              <span style="font-size: 12px; color: #fff; font-weight: 600;">76</span>
+            </div>
+          </div>
+        </div>
+        <div class="canslim-item">
+          <div class="canslim-letter" style="color: #ec4899;">M</div>
+          <div class="canslim-label">市场方向</div>
+          <div style="margin-top: 8px;">
+            <div class="score-bar">
+              <div class="score-track"><div class="score-fill" style="width: 68%; background: #ec4899;"></div></div>
+              <span style="font-size: 12px; color: #fff; font-weight: 600;">68</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div style="text-align: center; margin-top: 20px; padding-top: 20px; border-top: 1px solid #1f232b;">
+        <span style="font-size: 13px; color: #6b7280;">综合评分</span>
+        <div style="font-size: 36px; font-weight: 700; color: #fff; margin-top: 4px;">78.7 <span style="font-size: 14px; color: #6b7280; font-weight: 400;">/ 100</span></div>
+        <span class="tag tag-yellow">偏强</span>
+      </div>
+    </div>
+
+    <div class="grid-two">
+      <div class="card">
+        <div class="section-title"><i class="ri-arrow-up-circle-line" style="color: #ef4444;"></i>C - 当季每股收益</div>
+        <div class="config-row">
+          <div class="config-label">当季增长幅度<small>最近一季度EPS同比增长</small></div>
+          <input type="text" class="config-input" value="> 25%">
+        </div>
+        <div class="config-row">
+          <div class="config-label">行业对比<small>当季收益行业排名前20%</small></div>
+          <div class="switch on"></div>
+        </div>
+        <div class="config-row">
+          <div class="config-label">超预期<small>业绩超分析师一致预期</small></div>
+          <div class="switch on"></div>
+        </div>
+        <div class="config-row">
+          <div class="config-label">加速增长<small>连续两季度增速加快</small></div>
+          <div class="switch on"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="section-title"><i class="ri-line-chart-line" style="color: #f59e0b;"></i>A - 年度收益增长</div>
+        <div class="config-row">
+          <div class="config-label">3-5年复合增长<small>过去3-5年EPS复合增速</small></div>
+          <input type="text" class="config-input" value="> 25%">
+        </div>
+        <div class="config-row">
+          <div class="config-label">年度每股增长率<small>最近年度每股收益增长</small></div>
+          <input type="text" class="config-input" value="> 17%">
+        </div>
+        <div class="config-row">
+          <div class="config-label">股本回报率<small>ROE水平</small></div>
+          <input type="text" class="config-input" value"> 17%">
+        </div>
+        <div class="config-row">
+          <div class="config-label">现金流<small>经营现金流大于每股收益</small></div>
+          <input type="text" class="config-input" value="每股收益20%">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 底部操作栏 -->
+  <div class="floating-bar">
+    <div style="display: flex; align-items: center; gap: 12px;">
+      <i class="ri-information-line" style="color: #6b7280; font-size: 18px;"></i>
+      <span style="font-size: 13px; color: #9ca3af;">策略配置变更后需重新运行选股才能生效</span>
+    </div>
+    <div style="display: flex; gap: 10px;">
+      <button class="btn btn-secondary">重置默认</button>
+      <button class="btn btn-secondary">预览结果</button>
+      <button class="btn btn-primary"><i class="ri-save-line"></i>保存配置</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 页面6：技术面配置 ========== -->
+<div class="page" id="page-technical">
+  <div class="breadcrumb">选股层 / 技术面配置</div>
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+    <div>
+      <h2 style="font-size: 22px; font-weight: 700; color: #fff; margin: 0;">技术面配置</h2>
+      <p style="font-size: 13px; color: #6b7280; margin: 4px 0 0;">均线系统 · 买卖信号 · 抄底 · 止损</p>
+    </div>
+    <div style="display: flex; gap: 10px;">
+      <button class="btn btn-secondary"><i class="ri-restart-line"></i>恢复默认</button>
+      <button class="btn btn-primary"><i class="ri-save-line"></i>保存配置</button>
+    </div>
+  </div>
+
+  <div class="grid-two" style="margin-bottom: 16px;">
+    <!-- 均线系统 -->
+    <div class="card">
+      <div class="section-title"><i class="ri-line-chart-line" style="color: #3b82f6;"></i>均线系统</div>
+
+      <div class="config-group-title">均线周期</div>
+      <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 20px;">
+        <div style="text-align: center; padding: 10px; background: #1a1e26; border-radius: 8px; border: 1px solid #3b82f6;">
+          <div style="font-size: 18px; font-weight: 700; color: #fff;">20</div>
+          <div style="font-size: 11px; color: #6b7280;">日均线</div>
+          <div class="switch on" style="margin: 8px auto 0;"></div>
+        </div>
+        <div style="text-align: center; padding: 10px; background: #1a1e26; border-radius: 8px; border: 1px solid #22c55e;">
+          <div style="font-size: 18px; font-weight: 700; color: #fff;">50</div>
+          <div style="font-size: 11px; color: #6b7280;">日均线</div>
+          <div class="switch on" style="margin: 8px auto 0;"></div>
+        </div>
+        <div style="text-align: center; padding: 10px; background: #1a1e26; border-radius: 8px; border: 1px solid #f59e0b;">
+          <div style="font-size: 18px; font-weight: 700; color: #fff;">150</div>
+          <div style="font-size: 11px; color: #6b7280;">日均线</div>
+          <div class="switch on" style="margin: 8px auto 0;"></div>
+        </div>
+        <div style="text-align: center; padding: 10px; background: #1a1e26; border-radius: 8px; border: 1px solid #ef4444;">
+          <div style="font-size: 18px; font-weight: 700; color: #fff;">200</div>
+          <div style="font-size: 11px; color: #6b7280;">日均线</div>
+          <div class="switch on" style="margin: 8px auto 0;"></div>
+        </div>
+      </div>
+
+      <div class="config-group-title">均线信号</div>
+      <div class="config-row">
+        <div class="config-label">均线 — 货币<small>均线趋势判定方式</small></div>
+        <select class="config-select"><option>价格与均线位置</option></select>
+      </div>
+      <div class="config-row">
+        <div class="config-label">200日 — 股债<small>200日均线判断长期趋势</small></div>
+        <div class="switch on"></div>
+      </div>
+      <div class="config-row">
+        <div class="config-label">下行 — 趋势<small>均线向下排列的空头信号</small></div>
+        <div class="switch on"></div>
+      </div>
+      <div class="config-row">
+        <div class="config-label">年线 — 指标<small>年线作为牛熊分界</small></div>
+        <div class="switch on"></div>
+      </div>
+      <div class="config-row">
+        <div class="config-label">20日 — 取值<small>20日均线计算方式</small></div>
+        <select class="config-select"><option>简单移动平均</option></select>
+      </div>
+      <div class="config-row">
+        <div class="config-label">50日 — 取值<small>50日均线计算方式</small></div>
+        <select class="config-select"><option>简单移动平均</option></select>
+      </div>
+      <div class="config-row">
+        <div class="config-label">200日 — 底部<small>200日均线底部判断</small></div>
+        <div class="switch on"></div>
+      </div>
+    </div>
+
+    <!-- 上升定义 + 买入价格 -->
+    <div>
+      <div class="card" style="margin-bottom: 16px;">
+        <div class="section-title"><i class="ri-arrow-up-line" style="color: #ef4444;"></i>上升趋势定义</div>
+        <div class="config-row">
+          <div class="config-label">多头排列<small>MA20 > MA50 > MA200</small></div>
+          <div class="switch on"></div>
+        </div>
+        <div class="config-row">
+          <div class="config-label">50日高于200日<small>50日均线在200日之上</small></div>
+          <div class="switch on"></div>
+        </div>
+        <div class="config-row">
+          <div class="config-label">周线上升定义<small>周线级别均线确认</small></div>
+          <div class="switch"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title"><i class="ri-line-height" style="color: #22c55e;"></i>买入价格区间</div>
+        <div class="config-row">
+          <div class="config-label">上升 — 价格<small>上升趋势中的买入价</small></div>
+          <select class="config-select"><option>突破买入</option></select>
+        </div>
+        <div class="config-row">
+          <div class="config-label">200日区间 — 均线<small>距离200日均线的买入区间</small></div>
+          <select class="config-select"><option>±15%</option></select>
+        </div>
+        <div class="config-row">
+          <div class="config-label">150日区间 — 价格<small>150日均线附近买入</small></div>
+          <div class="switch on"></div>
+        </div>
+        <div class="config-row">
+          <div class="config-label">50日区间 — 20日均线<small>50日与20日均线之间</small></div>
+          <div class="switch on"></div>
+        </div>
+        <div class="config-row">
+          <div class="config-label">200日均线 — 上轨区间<small>200日均线之上运行</small></div>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span class="config-value">>15-5月</span>
+          </div>
+        </div>
+        <div class="config-row">
+          <div class="config-label">上涨 — 趋势<small>趋势确认后买入</small></div>
+          <div class="switch on"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 止损 + 抄底 -->
+  <div class="grid-two">
+    <div class="card">
+      <div class="section-title"><i class="ri-arrow-down-line" style="color: #ef4444;"></i>止损配置</div>
+      <div class="config-row">
+        <div class="config-label">止损比例<small>亏损达到多少时止损</small></div>
+        <select class="config-select"><option>5% - 8%</option></select>
+      </div>
+      <div class="config-row">
+        <div class="config-label">移动止损<small>跟随股价上移止损位</small></div>
+        <div class="switch on"></div>
+      </div>
+      <div class="config-row">
+        <div class="config-label">止损基准<small>以买入价还是最高价计算</small></div>
+        <select class="config-select"><option>买入价止损</option></select>
+      </div>
+      <div class="config-row">
+        <div class="config-label">时间止损<small>买入后多久不涨就卖</small></div>
+        <select class="config-select"><option>3周</option></select>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title"><i class="ri-download-line" style="color: #22c55e;"></i>抄底配置</div>
+      <div class="config-row">
+        <div class="config-label">平均股 — 抄底<small>均值回归抄底策略</small></div>
+        <div class="switch"></div>
+      </div>
+      <div class="config-row">
+        <div class="config-label">4-6周 — 周期<small>中期调整后的抄底时机</small></div>
+        <div class="switch"></div>
+      </div>
+      <div class="config-row">
+        <div class="config-label">20-50日 — 均线<small>回调至20-50日均线抄底</small></div>
+        <div class="switch on"></div>
+      </div>
+      <div class="config-row">
+        <div class="config-label">指标 — 超跌 — 突破放量<small>RSI超跌+放量突破信号</small></div>
+        <div class="switch on"></div>
+      </div>
+      <div class="config-row">
+        <div class="config-label">>50% — 回调<small>跌幅超过50%不抄底</small></div>
+        <span class="tag tag-red">规避</span>
+      </div>
+      <div class="config-row">
+        <div class="config-label">3周 — 持续时间<small>底部确认时间</small></div>
+        <select class="config-select"><option>3周以上</option></select>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 页面7：白名单 ========== -->
+<div class="page" id="page-whitelist">
+  <div class="breadcrumb">名单层 / 白名单</div>
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+    <div>
+      <h2 style="font-size: 22px; font-weight: 700; color: #fff; margin: 0;">白名单</h2>
+      <p style="font-size: 13px; color: #6b7280; margin: 4px 0 0;">基本面 + 技术面双重筛选 · 核心关注标的</p>
+    </div>
+    <div style="display: flex; gap: 10px;">
+      <button class="btn btn-secondary"><i class="ri-download-line"></i>导出</button>
+      <button class="btn btn-primary"><i class="ri-add-line"></i>添加白名单</button>
+    </div>
+  </div>
+
+  <!-- 搜索 + 统计 -->
+  <div class="card" style="margin-bottom: 16px;">
+    <div style="display: flex; gap: 16px; align-items: center; flex-wrap: wrap;">
+      <div class="search-box" style="width: 240px;">
+        <i class="ri-search-line"></i>
+        <input type="text" placeholder="搜索代码/名称...">
+      </div>
+      <select class="config-select"><option>全部行业</option></select>
+      <select class="config-select"><option>综合排序</option></select>
+      <div style="margin-left: auto; display: flex; gap: 20px;">
+        <div><span style="font-size: 11px; color: #6b7280;">总数</span> <span style="font-size: 18px; font-weight: 700; color: #fff;">15</span></div>
+        <div><span style="font-size: 11px; color: #6b7280;">行业</span> <span style="font-size: 18px; font-weight: 700; color: #fff;">8</span></div>
+        <div><span style="font-size: 11px; color: #6b7280;">平均评分</span> <span style="font-size: 18px; font-weight: 700; color: #22c55e;">86.2</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 基本面评分维度 -->
+  <div class="card" style="margin-bottom: 16px;">
+    <div class="section-title">
+      <i class="ri-bar-chart-grouped-line" style="color: #22c55e;"></i>
+      基本面筛选维度
+    </div>
+    <div class="grid-dashboard">
+      <div style="padding: 12px; background: #1a1e26; border-radius: 8px; text-align: center;">
+        <div style="font-size: 12px; color: #6b7280; margin-bottom: 6px;">当季增长收益</div>
+        <div style="font-size: 20px; font-weight: 700; color: #ef4444;">+32.5%</div>
+        <div style="font-size: 11px; color: #6b7280; margin-top: 4px;">>25% 达标</div>
+      </div>
+      <div style="padding: 12px; background: #1a1e26; border-radius: 8px; text-align: center;">
+        <div style="font-size: 12px; color: #6b7280; margin-bottom: 6px;">3-5年增长</div>
+        <div style="font-size: 20px; font-weight: 700; color: #f59e0b;">+28.3%</div>
+        <div style="font-size: 11px; color: #6b7280; margin-top: 4px;">CAGR</div>
+      </div>
+      <div style="padding: 12px; background: #1a1e26; border-radius: 8px; text-align: center;">
+        <div style="font-size: 12px; color: #6b7280; margin-bottom: 6px;">年度每股收益</div>
+        <div style="font-size: 20px; font-weight: 700; color: #eab308;">+19.2%</div>
+        <div style="font-size: 11px; color: #6b7280; margin-top: 4px;">>17% 达标</div>
+      </div>
+      <div style="padding: 12px; background: #1a1e26; border-radius: 8px; text-align: center;">
+        <div style="font-size: 12px; color: #6b7280; margin-bottom: 6px;">现金流</div>
+        <div style="font-size: 20px; font-weight: 700; color: #22c55e;">+21.6%</div>
+        <div style="font-size: 11px; color: #6b7280; margin-top: 4px;">经营现金流</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 白名单列表 -->
+  <div class="card" style="margin-bottom: 16px;">
+    <div class="section-title" style="margin-bottom: 0;">
+      <i class="ri-star-fill" style="color: #facc15;"></i>
+      白名单股票列表
+    </div>
+    <table style="margin-top: 8px;">
+      <thead>
+        <tr>
+          <th>代码</th>
+          <th>名称</th>
+          <th>行业</th>
+          <th>现价</th>
+          <th>涨幅</th>
+          <th>C/A/N/S/L/I/M</th>
+          <th>基本面评分</th>
+          <th>入选原因</th>
+          <th>加入时间</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td style="color: #60a5fa;">600519</td>
+          <td style="color: #fff; font-weight: 500;">贵州茅台</td>
+          <td>白酒</td>
+          <td>1,652.30</td>
+          <td style="color: #f87171;">+2.35%</td>
+          <td>
+            <span class="tag tag-green" style="padding: 1px 4px;">C</span>
+            <span class="tag tag-green" style="padding: 1px 4px;">A</span>
+            <span class="tag tag-green" style="padding: 1px 4px;">N</span>
+            <span class="tag tag-green" style="padding: 1px 4px;">S</span>
+            <span class="tag tag-green" style="padding: 1px 4px;">L</span>
+            <span class="tag tag-green" style="padding: 1px 4px;">I</span>
+            <span class="tag tag-yellow" style="padding: 1px 4px;">M</span>
+          </td>
+          <td><span class="tag tag-green">92</span></td>
+          <td><span class="tag tag-blue">业绩超预期</span></td>
+          <td>2026-07-28</td>
+          <td><button class="btn btn-sm btn-secondary">详情</button></td>
+        </tr>
+        <tr>
+          <td style="color: #60a5fa;">688981</td>
+          <td style="color: #fff; font-weight: 500;">中芯国际</td>
+          <td>半导体</td>
+          <td>78.42</td>
+          <td style="color: #f87171;">+5.12%</td>
+          <td>
+            <span class="tag tag-green" style="padding: 1px 4px;">C</span>
+            <span class="tag tag-yellow" style="padding: 1px 4px;">A</span>
+            <span class="tag tag-green" style="padding: 1px 4px;">N</span>
+            <span class="tag tag-green" style="padding: 1px 4px;">S</span>
+            <span class="tag tag-yellow" style="padding: 1px 4px;">L</span>
+            <span class="tag tag-green" style="padding: 1px 4px;">I</span>
+            <span class="tag tag-green" style="padding: 1px 4px;">M</span>
+          </td>
+          <td><span class="tag tag-green">85</span></td>
+          <td><span class="tag tag-purple">国产替代</span></td>
+          <td>2026-08-01</td>
+          <td><button class="btn btn-sm btn-secondary">详情</button></td>
+        </tr>
+        <tr>
+          <td style="color: #60a5fa;">300750</td>
+          <td style="color: #fff; font-weight: 500;">宁德时代</td>
+          <td>电池</td>
+          <td>218.50</td>
+          <td style="color: #f87171;">+3.67%</td>
+          <td>
+            <span class="tag tag-green" style="padding: 1px 4px;">C</span>
+            <span class="tag tag-green" style="padding: 1px 4px;">A</span>
+            <span class="tag tag-gray" style="padding: 1px 4px;">N</span>
+            <span class="tag tag-green" style="padding: 1px 4px;">S</span>
+            <span class="tag tag-green" style="padding: 1px 4px;">L</span>
+            <span class="tag tag-green" style="padding: 1px 4px;">I</span>
+            <span class="tag tag-green" style="padding: 1px 4px;">M</span>
+          </td>
+          <td><span class="tag tag-green">88</span></td>
+          <td><span class="tag tag-blue">行业龙头</span></td>
+          <td>2026-07-15</td>
+          <td><button class="btn btn-sm btn-secondary">详情</button></td>
+        </tr>
+        <tr>
+          <td style="color: #60a5fa;">002594</td>
+          <td style="color: #fff; font-weight: 500;">比亚迪</td>
+          <td>汽车</td>
+          <td>265.80</td>
+          <td style="color: #f87171;">+1.89%</td>
+          <td>
+            <span class="tag tag-green" style="padding: 1px 4px;">C</span>
+            <span class="tag tag-green" style="padding: 1px 4px;">A</span>
+            <span class="tag tag-gray" style="padding: 1px 4px;">N</span>
+            <span class="tag tag-yellow" style="padding: 1px 4px;">S</span>
+            <span class="tag tag-green" style="padding: 1px 4px;">L</span>
+            <span class="tag tag-yellow" style="padding: 1px 4px;">I</span>
+            <span class="tag tag-green" style="padding: 1px 4px;">M</span>
+          </td>
+          <td><span class="tag tag-yellow">78</span></td>
+          <td><span class="tag tag-green">新产品</span></td>
+          <td>2026-08-05</td>
+          <td><button class="btn btn-sm btn-secondary">详情</button></td>
+        </tr>
+        <tr>
+          <td style="color: #60a5fa;">688111</td>
+          <td style="color: #fff; font-weight: 500;">金山办公</td>
+          <td>软件</td>
+          <td>265.30</td>
+          <td style="color: #f87171;">+4.23%</td>
+          <td>
+            <span class="tag tag-green" style="padding: 1px 4px;">C</span>
+            <span class="tag tag-green" style="padding: 1px 4px;">A</span>
+            <span class="tag tag-green" style="padding: 1px 4px;">N</span>
+            <span class="tag tag-green" style="padding: 1px 4px;">S</span>
+            <span class="tag tag-green" style="padding: 1px 4px;">L</span>
+            <span class="tag tag-green" style="padding: 1px 4px;">I</span>
+            <span class="tag tag-green" style="padding: 1px 4px;">M</span>
+          </td>
+          <td><span class="tag tag-green">90</span></td>
+          <td><span class="tag tag-purple">AI+办公</span></td>
+          <td>2026-08-08</td>
+          <td><button class="btn btn-sm btn-secondary">详情</button></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 基本面+技术面指标详细 -->
+  <div class="grid-two">
+    <div class="card">
+      <div class="section-title"><i class="ri-funds-line" style="color: #22c55e;"></i>基本面指标体系</div>
+      <div class="config-row">
+        <div class="config-label">当季每股收益增长<small>最近季度EPS同比</small></div>
+        <span class="config-value" style="color: #22c55e;">> 25%</span>
+      </div>
+      <div class="config-row">
+        <div class="config-label">年度每股收益增长<small>近一年EPS增长</small></div>
+        <span class="config-value" style="color: #22c55e;">> 17%</span>
+      </div>
+      <div class="config-row">
+        <div class="config-label">3-5年复合增长率<small>长期增长能力</small></div>
+        <span class="config-value" style="color: #22c55e;">> 25%</span>
+      </div>
+      <div class="config-row">
+        <div class="config-label">股本回报率 ROE<small>净资产收益率</small></div>
+        <span class="config-value" style="color: #22c55e;">> 17%</span>
+      </div>
+      <div class="config-row">
+        <div class="config-label">每股现金流<small>经营现金流/每股收益</small></div>
+        <span class="config-value" style="color: #22c55e;">> 每股收益20%</span>
+      </div>
+      <div class="config-row">
+        <div class="config-label">新产品/新管理<small>创新驱动与管理层</small></div>
+        <div class="switch on"></div>
+      </div>
+      <div class="config-row">
+        <div class="config-label">股价新高<small>52周新高附近</small></div>
+        <div class="switch on"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title"><i class="ri-pulse-line" style="color: #8b5cf6;"></i>技术面指标体系</div>
+      <div class="config-row">
+        <div class="config-label">流通盘<small>流通市值规模</small></div>
+        <span class="config-value">中大型</span>
+      </div>
+      <div class="config-row">
+        <div class="config-label">管理层持股<small>管理层持股比例</small></div>
+        <span class="config-value" style="color: #22c55e;">有</span>
+      </div>
+      <div class="config-row">
+        <div class="config-label">供给与需求<small>成交量与筹码分析</small></div>
+        <div class="indicator-value">
+          <span style="color: #f87171;">量增</span>
+        </div>
+      </div>
+      <div class="config-row">
+        <div class="config-label">市场地位<small>行业龙头地位</small></div>
+        <span class="config-value" style="color: #22c55e;">龙头</span>
+      </div>
+      <div class="config-row">
+        <div class="config-label">价格表现<small>相对强度RS评级</small></div>
+        <span class="config-value" style="color: #22c55e;">RS 85+</span>
+      </div>
+      <div class="config-row">
+        <div class="config-label">机构投资者<small>机构持股变动</small></div>
+        <span class="config-value" style="color: #22c55e;">增加</span>
+      </div>
+      <div class="config-row">
+        <div class="config-label">机构资金流入<small>机构净买入</small></div>
+        <span class="config-value" style="color: #22c55e;">有</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 页面8：负面清单 ========== -->
+<div class="page" id="page-blacklist">
+  <div class="breadcrumb">名单层 / 负面清单</div>
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+    <div>
+      <h2 style="font-size: 22px; font-weight: 700; color: #fff; margin: 0;">负面清单</h2>
+      <p style="font-size: 13px; color: #6b7280; margin: 4px 0 0;">自动过滤 + 手动黑名单 · 风险前置</p>
+    </div>
+    <div style="display: flex; gap: 10px;">
+      <button class="btn btn-secondary"><i class="ri-download-line"></i>导出</button>
+      <button class="btn btn-primary"><i class="ri-add-line"></i>添加黑名单</button>
+    </div>
+  </div>
+
+  <!-- 统计卡片 -->
+  <div class="grid-dashboard" style="margin-bottom: 16px;">
+    <div class="stat-card">
+      <div class="stat-label">已过滤股票</div>
+      <div class="stat-value">328</div>
+      <div style="font-size: 12px; color: #6b7280;">占总数 6.2%</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">财务类风险</div>
+      <div class="stat-value" style="color: #f87171; font-size: 22px;">98</div>
+      <div style="font-size: 12px; color: #6b7280;">造假/退市/亏损</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">市场类风险</div>
+      <div class="stat-value" style="color: #facc15; font-size: 22px;">147</div>
+      <div style="font-size: 12px; color: #6b7280;">ST/*ST/低流动性</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">手动黑名单</div>
+      <div class="stat-value" style="color: #60a5fa; font-size: 22px;">8</div>
+      <div style="font-size: 12px; color: #6b7280;">人工标注</div>
+    </div>
+  </div>
+
+  <div class="grid-two">
+    <!-- 自动过滤规则 -->
+    <div class="card">
+      <div class="section-title">
+        <i class="ri-filter-off-line" style="color: #ef4444;"></i>
+        自动过滤规则
+      </div>
+
+      <div class="config-group-title">财务类风险</div>
+      <div class="config-row">
+        <div class="config-label">连续亏损<small>连续两年以上亏损</small></div>
+        <div class="switch on"></div>
+      </div>
+      <div class="config-row">
+        <div class="config-label">财务造假<small>证监会立案/处罚记录</small></div>
+        <div class="switch on"></div>
+      </div>
+      <div class="config-row">
+        <div class="config-label">退市风险<small>*ST/退市整理期</small></div>
+        <div class="switch on"></div>
+      </div>
+      <div class="config-row">
+        <div class="config-label">商誉过高<small>商誉占净资产>30%</small></div>
+        <div class="switch on"></div>
+      </div>
+      <div class="config-row">
+        <div class="config-label">质押风险<small>大股东高比例质押</small></div>
+        <div class="switch on"></div>
+      </div>
+
+      <div class="config-group-title" style="margin-top: 20px;">市场类风险</div>
+      <div class="config-row">
+        <div class="config-label">ST/*ST 股票<small>特别处理股票</small></div>
+        <div class="switch on"></div>
+      </div>
+      <div class="config-row">
+        <div class="config-label">低流动性<small>日均成交额<500万</small></div>
+        <div class="switch on"></div>
+      </div>
+      <div class="config-row">
+        <div class="config-label">次新股<small>上市不满一年</small></div>
+        <div class="switch"></div>
+      </div>
+      <div class="config-row">
+        <div class="config-label">高管频繁变动<small>需手动标注</small></div>
+        <div class="switch"></div>
+      </div>
+    </div>
+
+    <!-- 手动黑名单 -->
+    <div>
+      <div class="card" style="margin-bottom: 16px;">
+        <div class="section-title">
+          <i class="ri-user-add-line" style="color: #f59e0b;"></i>
+          手动黑名单（8只）
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>代码</th>
+              <th>名称</th>
+              <th>原因</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td style="color: #60a5fa;">300XXX</td><td>XX科技</td><td><span class="tag tag-red">财务造假</span></td><td><button class="btn btn-sm btn-secondary">移除</button></td></tr>
+            <tr><td style="color: #60a5fa;">600XXX</td><td>XX股份</td><td><span class="tag tag-yellow">业绩暴雷</span></td><td><button class="btn btn-sm btn-secondary">移除</button></td></tr>
+            <tr><td style="color: #60a5fa;">002XXX</td><td>XX智能</td><td><span class="tag tag-red">退市风险</span></td><td><button class="btn btn-sm btn-secondary">移除</button></td></tr>
+            <tr><td style="color: #60a5fa;">688XXX</td><td>XX医疗</td><td><span class="tag tag-gray">不看好</span></td><td><button class="btn btn-sm btn-secondary">移除</button></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="section-title"><i class="ri-pie-chart-line" style="color: #10b981;"></i>过滤分布</div>
+        <div style="padding: 20px 0; text-align: center;">
+          <div style="display: inline-block; position: relative;">
+            <svg width="160" height="160" viewBox="0 0 160 160">
+              <circle cx="80" cy="80" r="60" fill="none" stroke="#1f232b" stroke-width="20"/>
+              <circle cx="80" cy="80" r="60" fill="none" stroke="#ef4444" stroke-width="20" 
+                stroke-dasharray="75 301" stroke-dashoffset="0" transform="rotate(-90 80 80)"/>
+              <circle cx="80" cy="80" r="60" fill="none" stroke="#f59e0b" stroke-width="20"
+                stroke-dasharray="113 301" stroke-dashoffset="-75" transform="rotate(-90 80 80)"/>
+              <circle cx="80" cy="80" r="60" fill="none" stroke="#3b82f6" stroke-width="20"
+                stroke-dasharray="94 301" stroke-dashoffset="-188" transform="rotate(-90 80 80)"/>
+            </svg>
+            <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+              <div style="font-size: 24px; font-weight: 700; color: #fff;">328</div>
+              <div style="font-size: 11px; color: #6b7280;">已过滤股票</div>
+            </div>
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <span style="width: 10px; height: 10px; background: #ef4444; border-radius: 2px;"></span>
+              <span style="font-size: 12px; color: #9ca3af;">财务类</span>
+            </div>
+            <span style="font-size: 12px; color: #e5e7eb;">98只</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <span style="width: 10px; height: 10px; background: #f59e0b; border-radius: 2px;"></span>
+              <span style="font-size: 12px; color: #9ca3af;">市场类</span>
+            </div>
+            <span style="font-size: 12px; color: #e5e7eb;">147只</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <span style="width: 10px; height: 10px; background: #3b82f6; border-radius: 2px;"></span>
+              <span style="font-size: 12px; color: #9ca3af;">基本面类</span>
+            </div>
+            <span style="font-size: 12px; color: #e5e7eb;">83只</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 页面9：实盘监控 ========== -->
+<div class="page" id="page-monitor">
+  <div class="breadcrumb">监控层 / 实盘监控</div>
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+    <div>
+      <h2 style="font-size: 22px; font-weight: 700; color: #fff; margin: 0;">实盘监控</h2>
+      <p style="font-size: 13px; color: #6b7280; margin: 4px 0 0;">运行中 28 / 已暂停 4 · 今日告警 3 条</p>
+    </div>
+    <div style="display: flex; gap: 10px;">
+      <button class="btn btn-secondary"><i class="ri-stop-circle-line"></i>全部暂停</button>
+      <button class="btn btn-primary"><i class="ri-add-line"></i>添加监控</button>
+    </div>
+  </div>
+
+  <!-- 监控类型筛选 -->
+  <div class="card" style="margin-bottom: 16px;">
+    <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+      <select class="config-select">
+        <option>全部状态</option>
+        <option>运行中</option>
+        <option>已暂停</option>
+        <option>已触发</option>
+      </select>
+      <select class="config-select">
+        <option>全部类型</option>
+        <option>价格监控</option>
+        <option>幅度监控</option>
+        <option>均线监控</option>
+        <option>量能监控</option>
+      </select>
+      <select class="config-select">
+        <option>全部分组</option>
+        <option>白名单</option>
+        <option>持仓</option>
+        <option>自选</option>
+      </select>
+      <div class="search-box" style="margin-left: auto; width: 200px;">
+        <i class="ri-search-line"></i>
+        <input type="text" placeholder="搜索股票...">
+      </div>
+    </div>
+  </div>
+
+  <!-- 监控列表 -->
+  <div class="card">
+    <table>
+      <thead>
+        <tr>
+          <th><input type="checkbox" style="accent-color: #3b82f6;"></th>
+          <th>股票</th>
+          <th>现价</th>
+          <th>涨跌幅</th>
+          <th>监控类型</th>
+          <th>监控条件</th>
+          <th>状态</th>
+          <th>今日触发</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr style="background: rgba(239,68,68,0.05);">
+          <td><input type="checkbox" style="accent-color: #3b82f6;"></td>
+          <td>
+            <div style="color: #fff; font-weight: 500;">贵州茅台</div>
+            <div style="font-size: 11px; color: #6b7280;">600519</div>
+          </td>
+          <td style="color: #f87171; font-weight: 600;">1,652.30</td>
+          <td style="color: #f87171;">+2.35%</td>
+          <td><span class="tag tag-yellow">均线监控</span></td>
+          <td>跌破 MA20（1680）</td>
+          <td><span class="badge-dot" style="background: #ef4444;"></span> <span style="color: #f87171; font-size: 12px;">已触发</span></td>
+          <td>2次</td>
+          <td>
+            <button class="btn btn-sm btn-secondary">编辑</button>
+            <button class="btn btn-sm btn-secondary">暂停</button>
+          </td>
+        </tr>
+        <tr style="background: rgba(234,179,8,0.03);">
+          <td><input type="checkbox" style="accent-color: #3b82f6;"></td>
+          <td>
+            <div style="color: #fff; font-weight: 500;">宁德时代</div>
+            <div style="font-size: 11px; color: #6b7280;">300750</div>
+          </td>
+          <td style="color: #f87171; font-weight: 600;">218.50</td>
+          <td style="color: #f87171;">+3.67%</td>
+          <td><span class="tag tag-blue">量能监控</span></td>
+          <td>成交量 > 50日均量 50%</td>
+          <td><span class="badge-dot" style="background: #eab308;"></span> <span style="color: #facc15; font-size: 12px;">接近触发</span></td>
+          <td>0次</td>
+          <td>
+            <button class="btn btn-sm btn-secondary">编辑</button>
+            <button class="btn btn-sm btn-secondary">暂停</button>
+          </td>
+        </tr>
+        <tr>
+          <td><input type="checkbox" style="accent-color: #3b82f6;"></td>
+          <td>
+            <div style="color: #fff; font-weight: 500;">中芯国际</div>
+            <div style="font-size: 11px; color: #6b7280;">688981</div>
+          </td>
+          <td style="color: #f87171; font-weight: 600;">78.42</td>
+          <td style="color: #f87171;">+5.12%</td>
+          <td><span class="tag tag-green">价格监控</span></td>
+          <td>上破 80.00 元</td>
+          <td><span class="badge-dot animate-pulse-slow" style="background: #22c55e;"></span> <span style="color: #4ade80; font-size: 12px;">监控中</span></td>
+          <td>0次</td>
+          <td>
+            <button class="btn btn-sm btn-secondary">编辑</button>
+            <button class="btn btn-sm btn-secondary">暂停</button>
+          </td>
+        </tr>
+        <tr>
+          <td><input type="checkbox" style="accent-color: #3b82f6;"></td>
+          <td>
+            <div style="color: #fff; font-weight: 500;">比亚迪</div>
+            <div style="font-size: 11px; color: #6b7280;">002594</div>
+          </td>
+          <td style="color: #f87171; font-weight: 600;">265.80</td>
+          <td style="color: #f87171;">+1.89%</td>
+          <td><span class="tag tag-green">价格监控</span></td>
+          <td>下破 250.00 元止损</td>
+          <td><span class="badge-dot animate-pulse-slow" style="background: #22c55e;"></span> <span style="color: #4ade80; font-size: 12px;">监控中</span></td>
+          <td>0次</td>
+          <td>
+            <button class="btn btn-sm btn-secondary">编辑</button>
+            <button class="btn btn-sm btn-secondary">暂停</button>
+          </td>
+        </tr>
+        <tr>
+          <td><input type="checkbox" style="accent-color: #3b82f6;"></td>
+          <td>
+            <div style="color: #fff; font-weight: 500;">中国平安</div>
+            <div style="font-size: 11px; color: #6b7280;">601318</div>
+          </td>
+          <td style="color: #4ade80; font-weight: 600;">52.15</td>
+          <td style="color: #4ade80;">-0.34%</td>
+          <td><span class="tag tag-blue">幅度监控</span></td>
+          <td>单日跌幅 > 3%</td>
+          <td><span class="badge-dot animate-pulse-slow" style="background: #22c55e;"></span> <span style="color: #4ade80; font-size: 12px;">监控中</span></td>
+          <td>0次</td>
+          <td>
+            <button class="btn btn-sm btn-secondary">编辑</button>
+            <button class="btn btn-sm btn-secondary">暂停</button>
+          </td>
+        </tr>
+        <tr>
+          <td><input type="checkbox" style="accent-color: #3b82f6;"></td>
+          <td>
+            <div style="color: #fff; font-weight: 500;">招商银行</div>
+            <div style="font-size: 11px; color: #6b7280;">600036</div>
+          </td>
+          <td style="color: #4ade80; font-weight: 600;">38.26</td>
+          <td style="color: #4ade80;">-1.12%</td>
+          <td><span class="tag tag-yellow">均线监控</span></td>
+          <td>上穿 MA50 买入信号</td>
+          <td><span class="badge-dot" style="background: #6b7280;"></span> <span style="color: #9ca3af; font-size: 12px;">已暂停</span></td>
+          <td>1次</td>
+          <td>
+            <button class="btn btn-sm btn-primary">启用</button>
+            <button class="btn btn-sm btn-secondary">编辑</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <div style="text-align: center; padding: 12px; border-top: 1px solid #1a1e26;">
+      <span style="font-size: 12px; color: #3b82f6; cursor: pointer;">查看全部 32 只监控 →</span>
+    </div>
+  </div>
+
+  <!-- 运行日志 -->
+  <div class="card" style="margin-top: 16px;">
+    <div class="section-title">
+      <i class="ri-terminal-line" style="color: #22c55e;"></i>
+      实时运行日志
+      <span class="tag tag-green" style="margin-left: auto;">运行中</span>
+    </div>
+    <div style="background: #0a0c10; border-radius: 8px; padding: 16px; max-height: 200px; overflow-y: auto;" class="scrollbar">
+      <div class="log-line">[15:30:02] 收盘数据同步完成，5,287 只股票已更新</div>
+      <div class="log-line success">[15:30:05] CAN SLIM 策略运行完成，命中 12 只</div>
+      <div class="log-line">[15:30:08] 监控任务批量启动，共 28 个任务</div>
+      <div class="log-line warn">[15:32:14] 贵州茅台 (600519) 触发均线告警：跌破 MA20</div>
+      <div class="log-line">[15:35:47] 宁德时代 (300750) 量比达 1.48，接近 1.5 阈值</div>
+      <div class="log-line warn">[15:42:33] 贵州茅台 (600519) 再次触发价格告警</div>
+      <div class="log-line success">[15:45:01] 中芯国际 (688981) 创 52 周新高 78.42 元</div>
+      <div class="log-line">[15:58:22] 财务数据日更新完成，全部入库成功</div>
+      <div class="log-line">[16:00:00] 盘后数据校验中...</div>
+      <div class="log-line info">[16:05:00] 交易接口心跳检测正常</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 页面10：告警中心 ========== -->
+<div class="page" id="page-alert">
+  <div class="breadcrumb">监控层 / 告警中心</div>
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+    <div>
+      <h2 style="font-size: 22px; font-weight: 700; color: #fff; margin: 0;">告警中心</h2>
+      <p style="font-size: 13px; color: #6b7280; margin: 4px 0 0;">今日告警 3 条 · 未读 1 条</p>
+    </div>
+    <div style="display: flex; gap: 10px;">
+      <button class="btn btn-secondary"><i class="ri-check-double-line"></i>全部已读</button>
+      <button class="btn btn-secondary"><i class="ri-notification-off-line"></i>告警设置</button>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px;">
+    <div class="stat-card">
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <div class="stat-icon" style="background: rgba(239,68,68,0.15); color: #f87171;">
+          <i class="ri-error-warning-line"></i>
+        </div>
+        <div>
+          <div style="font-size: 24px; font-weight: 700; color: #fff;">1</div>
+          <div style="font-size: 12px; color: #9ca3af;">严重告警</div>
+        </div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <div class="stat-icon" style="background: rgba(234,179,8,0.15); color: #facc15;">
+          <i class="ri-alert-line"></i>
+        </div>
+        <div>
+          <div style="font-size: 24px; font-weight: 700; color: #fff;">2</div>
+          <div style="font-size: 12px; color: #9ca3af;">警告</div>
+        </div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <div class="stat-icon" style="background: rgba(59,130,246,0.15); color: #60a5fa;">
+          <i class="ri-information-line"></i>
+        </div>
+        <div>
+          <div style="font-size: 24px; font-weight: 700; color: #fff;">5</div>
+          <div style="font-size: 12px; color: #9ca3af;">通知</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="tab-bar">
+      <div class="tab active">全部</div>
+      <div class="tab">严重</div>
+      <div class="tab">警告</div>
+      <div class="tab">通知</div>
+      <div class="tab">已处理</div>
+    </div>
+
+    <div class="alert-item">
+      <div style="display: flex; gap: 12px;">
+        <div style="width: 40px; height: 40px; background: rgba(239,68,68,0.15); border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+          <i class="ri-arrow-down-line" style="color: #f87171; font-size: 20px;"></i>
+        </div>
+        <div style="flex: 1;">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="font-size: 14px; font-weight: 600; color: #fff;">贵州茅台 跌破 MA20 均线</span>
+              <span class="tag tag-red">严重</span>
+              <span class="tag tag-blue">均线监控</span>
+            </div>
+            <span style="font-size: 12px; color: #6b7280;">2分钟前</span>
+          </div>
+          <div style="font-size: 13px; color: #9ca3af; margin-top: 6px;">
+            现价 <span style="color: #f87171; font-weight: 600;">1,652.30</span> 元，跌破 MA20 支撑位 1,680.50 元，幅度 -1.68%
+          </div>
+          <div style="display: flex; gap: 8px; margin-top: 10px;">
+            <button class="btn btn-sm btn-primary"><i class="ri-eye-line"></i>查看详情</button>
+            <button class="btn btn-sm btn-secondary"><i class="ri-check-line"></i>标记已读</button>
+            <button class="btn btn-sm btn-secondary"><i class="ri-notification-off-line"></i>忽略此类</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="alert-item warning">
+      <div style="display: flex; gap: 12px;">
+        <div style="width: 40px; height: 40px; background: rgba(234,179,8,0.15); border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+          <i class="ri-bar-chart-2-line" style="color: #facc15; font-size: 20px;"></i>
+        </div>
+        <div style="flex: 1;">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="font-size: 14px; font-weight: 600; color: #fff;">宁德时代 量能异常放大</span>
+              <span class="tag tag-yellow">警告</span>
+              <span class="tag tag-blue">量能监控</span>
+            </div>
+            <span style="font-size: 12px; color: #6b7280;">15分钟前</span>
+          </div>
+          <div style="font-size: 13px; color: #9ca3af; margin-top: 6px;">
+            当前量比 <span style="color: #facc15; font-weight: 600;">1.62</span>，超过 50 日均量 62%，关注突破有效性
+          </div>
+          <div style="display: flex; gap: 8px; margin-top: 10px;">
+            <button class="btn btn-sm btn-primary"><i class="ri-eye-line"></i>查看详情</button>
+            <button class="btn btn-sm btn-secondary"><i class="ri-check-line"></i>标记已读</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="alert-item info">
+      <div style="display: flex; gap: 12px;">
+        <div style="width: 40px; height: 40px; background: rgba(59,130,246,0.15); border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+          <i class="ri-fire-line" style="color: #60a5fa; font-size: 20px;"></i>
+        </div>
+        <div style="flex: 1;">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="font-size: 14px; font-weight: 600; color: #fff;">中芯国际 创52周新高</span>
+              <span class="tag tag-blue">通知</span>
+              <span class="tag tag-green">价格监控</span>
+            </div>
+            <span style="font-size: 12px; color: #6b7280;">45分钟前</span>
+          </div>
+          <div style="font-size: 13px; color: #9ca3af; margin-top: 6px;">
+            股价 <span style="color: #4ade80; font-weight: 600;">78.42</span> 元，创 52 周新高，RS 评级 92，排名行业前 10%
+          </div>
+          <div style="display: flex; gap: 8px; margin-top: 10px;">
+            <button class="btn btn-sm btn-primary"><i class="ri-eye-line"></i>查看详情</button>
+            <button class="btn btn-sm btn-secondary"><i class="ri-star-line"></i>加入白名单</button>
+            <button class="btn btn-sm btn-secondary"><i class="ri-check-line"></i>标记已读</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<script>
+// 页面切换
+function switchPage(pageId, navEl) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + pageId).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  if (navEl) navEl.classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+// Tab 切换
+function switchTab(group, tabId, tabEl) {
+  const container = document.getElementById('page-' + group) || document.querySelector('.page.active');
+  const tabs = container.querySelectorAll('.tab');
+  tabs.forEach(t => t.classList.remove('active'));
+  if (tabEl) tabEl.classList.add('active');
+
+  // 切换对应内容
+  const contents = container.querySelectorAll('.tab-content');
+  contents.forEach(c => c.style.display = 'none');
+  const target = document.getElementById('tab-' + group + '-' + tabId);
+  if (target) target.style.display = 'block';
+}
+
+// 开关切换
+document.addEventListener('click', function(e) {
+  if (e.target.classList.contains('switch')) {
+    e.target.classList.toggle('on');
+  }
+});
+
+// 股票池数据
+const stockData = [
+  ['600519', '贵州茅台', '白酒', '1,652.30', '+2.35%', '20,780', '28.5', '31.2', '0.85', true],
+  ['300750', '宁德时代', '电池', '218.50', '+3.67%', '9,650', '35.2', '18.6', '1.42', true],
+  ['688981', '中芯国际', '半导体', '78.42', '+5.12%', '5,890', '89.3', '8.5', '2.15', true],
+  ['002594', '比亚迪', '汽车', '265.80', '+1.89%', '7,720', '42.1', '16.8', '1.08', true],
+  ['601318', '中国平安', '保险', '52.15', '-0.34%', '9,480', '8.2', '12.5', '0.65', false],
+  ['600036', '招商银行', '银行', '38.26', '-1.12%', '9,650', '6.8', '15.2', '0.72', false],
+  ['000858', '五粮液', '白酒', '152.80', '+1.56%', '5,920', '22.4', '25.6', '0.78', true],
+  ['601012', '隆基绿能', '光伏', '22.35', '-2.18%', '1,680', '15.6', '8.2', '1.15', false],
+  ['002475', '立讯精密', '消费电子', '38.92', '+0.87%', '2,780', '18.9', '22.1', '0.95', true],
+  ['300059', '东方财富', '证券', '15.68', '+2.45%', '2,050', '28.3', '10.5', '1.68', true],
+  ['600900', '长江电力', '电力', '28.95', '+0.62%', '7,020', '18.5', '14.8', '0.45', true],
+  ['000333', '美的集团', '家电', '62.15', '-0.45%', '4,350', '11.2', '18.6', '0.52', false],
+  ['688111', '金山办公', '软件', '265.30', '+4.23%', '1,240', '78.5', '12.8', '1.35', true],
+  ['300760', '迈瑞医疗', '医疗器械', '285.60', '+1.12%', '3,480', '32.6', '28.5', '0.68', true],
+  ['600276', '恒瑞医药', '医药', '45.80', '-1.35%', '2,920', '45.2', '9.6', '0.75', false],
+  ['002415', '海康威视', '安防', '32.15', '+0.68%', '2,980', '15.8', '20.1', '0.82', true],
+  ['601899', '紫金矿业', '有色', '15.82', '+3.25%', '4,180', '12.5', '18.2', '2.35', true],
+  ['600030', '中信证券', '证券', '22.65', '+1.42%', '3,350', '15.6', '8.5', '1.25', true],
+  ['000001', '平安银行', '银行', '11.28', '-0.78%', '2,180', '5.8', '10.2', '0.88', false],
+  ['601888', '中国中免', '零售', '85.60', '-2.35%', '1,750', '35.8', '12.6', '0.95', false],
+];
+
+function generateMiniChart(rising) {
+  let html = '<div class="mini-chart" style="height: 24px;">';
+  const heights = rising 
+    ? [30, 45, 35, 55, 65, 50, 75, 70, 85, 90, 80, 95]
+    : [90, 85, 75, 80, 65, 70, 55, 60, 45, 40, 35, 30];
+  for (let h of heights) {
+    const color = rising ? '#22c55e' : '#ef4444';
+    html += `<div class="mini-bar" style="height: ${h}%; background: ${color}; opacity: 0.8;"></div>`;
+  }
+  html += '</div>';
+  return html;
+}
+
+const tbody = document.getElementById('stockTableBody');
+if (tbody) {
+  stockData.forEach(stock => {
+    const [code, name, industry, price, change, mcap, pe, roe, volratio, rising] = stock;
+    const changeColor = change.startsWith('+') ? '#f87171' : '#4ade80';
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><input type="checkbox" style="accent-color: #3b82f6;"></td>
+      <td style="color: #60a5fa;">${code}</td>
+      <td style="color: #fff; font-weight: 500;">${name}</td>
+      <td>${industry}</td>
+      <td style="font-weight: 500;">${price}</td>
+      <td style="color: ${changeColor}; font-weight: 500;">${change}</td>
+      <td>${mcap}</td>
+      <td>${pe}</td>
+      <td>${roe}</td>
+      <td>${volratio}</td>
+      <td>${generateMiniChart(rising)}</td>
+      <td>
+        <button class="btn btn-sm btn-secondary"><i class="ri-star-line"></i></button>
+        <button class="btn btn-sm btn-secondary"><i class="ri-notification-3-line"></i></button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+</script>
+
+</body>
+</html>
